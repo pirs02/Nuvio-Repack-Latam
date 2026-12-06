@@ -1,0 +1,85 @@
+﻿id,estado,repositorio,ruta_original,version_declarada,decision
+max,incluido,NuvioLatam-main,providers/max.js,1.0.0,original byte a byte
+cinecalidad,incluido,NuvioLatam-main,providers/cinecalidad.js,2.0.0,original byte a byte
+lamovie,incluido,NuvioLatam-main,providers/lamovie.js,2.0.0,original byte a byte
+seriesmetro,incluido,NuvioLatam-main,providers/seriesmetro.js,2.0.0,original byte a byte
+peliserieshoy,incluido,NuvioLatam-main,providers/peliserieshoy.js,2.0.1,original byte a byte
+embed69,incluido,NuvioLatam-main,providers/embed69.js,2.0.0,original byte a byte
+cuevana,incluido,NuvioLatam-main,providers/cuevana.js,1.0.1,original byte a byte
+pelisplus,incluido,NuvioLatam-main,providers/pelisplus.js,1.0.0,original byte a byte
+pelispedia,incluido,NuvioLatam-main,providers/pelispedia.js,1.0.0,original byte a byte
+pelisforte,incluido,NuvioLatam-main,providers/pelisforte.js,1.0.0,original byte a byte
+allcalidad,incluido,NuvioLatam-main,providers/allcalidad.js,1.0.0,original byte a byte
+doramasflix,incluido,NuvioLatam-main,providers/doramasflix.js,1.0.0,original byte a byte
+tioanime,incluido,NuvioLatam-main,providers/tioanime.js,1.0.0,original byte a byte
+animeav1,incluido,NuvioLatam-main,providers/animeav1.js,1.0.0,original byte a byte
+animejl,incluido,NuvioLatam-main,providers/animejl.js,1.0.0,original byte a byte
+jkanime,incluido,NuvioLatam-main,providers/jkanime.js,1.0.0,original byte a byte
+henaojara,incluido,NuvioLatam-main,providers/henaojara.js,1.0.0,original byte a byte
+latanime,incluido,NuvioLatam-main,providers/latanime.js,1.0.0,original byte a byte
+seriesflix,incluido,NuvioLatam-main,providers/seriesflix.js,2.0.0,original byte a byte
+areshd,incluido,NuvioLatam-main,providers/areshd.js,1.0.0,original byte a byte
+monoschinos,incluido,NuvioLatam-main,providers/monoschinos.js,1.0.0,original byte a byte
+sololatino,incluido,NuvioLatam-main,providers/sololatino.js,1.0.0,original byte a byte
+deepflix,incluido,NuvioLatam-main,providers/deepflix.js,1.0.0,original byte a byte
+cinehaxplus,incluido,NuvioLatam-main,providers/cinehaxplus.js,1.0.0,original byte a byte
+cinehdplus,incluido,NuvioLatam-main,providers/cinehdplus.js,1.0.0,original byte a byte
+cinehax,incluido,NuvioLatam-main,providers/cinehax.js,1.0.0,original byte a byte
+7movies,incluido,NuvioLatam-main,providers/7movies.js,1.2.0,original byte a byte
+detodopeliculas,incluido,NuvioLatam-main,providers/detodopeliculas.js,1.0.0,original byte a byte
+peliculasflix,incluido,NuvioLatam-main,providers/peliculasflix.js,1.0.0,original byte a byte
+hdfull,incluido,NuvioLatam-main,providers/hdfull.js,1.0.0,original byte a byte
+pelispanda,incluido,NuvioLatam-main,providers/pelispanda.js,1.0.0,original byte a byte
+lacartoons,incluido,NuvioLatam-main,providers/lacartoons.js,1.0.0,original byte a byte
+animed23,incluido,NuvioLatam-main,providers/animed23.js,1.0.0,original byte a byte
+hackstore,incluido,pluggin-latino-main,providers/hackstore.js,3.7.9,original byte a byte
+pelisgo,incluido,pluggin-latino-main,providers/pelisgo.js,3.1.20,original byte a byte
+tioplus,incluido,pluggin-latino-main,providers/tioplus.js,2.6.9,original byte a byte
+videasy,incluido,pluggin-latino-main,providers/videasy.js,2.7.0,original byte a byte
+areadocumental,incluido,pluggin-latino-main,providers/areadocumental.js,2.7.9,original byte a byte
+doramasyt,incluido,pluggin-latino-main,providers/doramasyt.js,2.6.9,original byte a byte
+entrepeliculasyseries,incluido,pluggin-latino-main,providers/entrepeliculasyseries.js,2.6.9,original byte a byte
+mundodonghua,incluido,pluggin-latino-main,providers/mundodonghua.js,2.7.9,original byte a byte
+reydonghua,incluido,pluggin-latino-main,providers/reydonghua.js,2.6.9,original byte a byte
+rcn,incluido,pluggin-latino-main,providers/rcn.js,2.6.9,original byte a byte
+vitaminagg,incluido,pluggin-latino-main,providers/vitaminagg.js,2.6.9,original byte a byte
+vimeus,incluido,pluggin-latino-main,providers/vimeus.js,1.1.9,original byte a byte
+homecine,incluido,pluggin-latino-main,providers/homecine.js,1.1.9,original byte a byte
+allpeliculasse,incluido,pluggin-latino-main,providers/allpeliculasse.js,1.1.9,original byte a byte
+plutotv,incluido,pluggin-latino-main,providers/plutotv.js,1.0.6,original byte a byte
+gnula,incluido,pluggin-latino-main,providers/gnula.js,2.0.5,original byte a byte
+katanime,incluido,pluggin-latino-main,providers/katanime.js,1.0.4,original byte a byte
+donghualife,incluido,pluggin-latino-main,providers/donghualife.js,1.0.4,original byte a byte
+danimados,incluido,pluggin-latino-main,providers/danimados.js,1.0.6,original byte a byte
+pelishax,incluido,pluggin-latino-main,providers/pelishax.js,1.0.2,original byte a byte
+unlimplay,incluido,pluggin-latino-main,providers/unlimplay.js,1.0.2,original byte a byte
+4khdhub,incluido,pluggin-latino-main,providers/4khdhub.js,1.0.0,original byte a byte
+hdhub4u,incluido,pluggin-latino-main,providers/hdhub4u.js,1.0.0,original byte a byte
+uhdmovies,incluido,pluggin-latino-main,providers/uhdmovies.js,1.0.0,original byte a byte
+showbox,incluido,pluggin-latino-main,providers/showbox.js,1.0.0,original byte a byte
+vidfast,incluido,pluggin-latino-main,providers/vidfast.js,1.0.0,original byte a byte
+vidlink,incluido,pluggin-latino-main,providers/vidlink.js,1.0.0,original byte a byte
+documaniatv,incluido,pluggin-latino-main,providers/documaniatv.js,2.7.2,original byte a byte
+lamovie-old,omitido,,,,Backup explícito de LaMovie
+cinemitas,incluido,latinuvio-V2-main,providers/cinemitas.js,1.0.0,"empaquetado local: cinemitas.js, cdn_resolvers.js, stream_labels.js"
+verpelis,incluido,latinuvio-V2-main,providers/verpelis.js,1.0.0,"empaquetado local: verpelis.js, stream_labels.js"
+elifilms,incluido,latinuvio-V2-main,providers/elifilms.js,1.0.0,"empaquetado local: elifilms.js, stream_labels.js"
+megadedeoficial,incluido,latinuvio-V2-main,providers/megadedeoficial.js,2.0.0,"empaquetado local: megadedeoficial.js, provider_helpers.js, cdn_resolvers.js"
+pelis182,incluido,latinuvio-V2-main,providers/pelis182.js,1.0.0,"empaquetado local: pelis182.js, cdn_resolvers.js, stream_labels.js"
+retrotve,incluido,latinuvio-V2-main,providers/retrotve.js,1.0.0,"empaquetado local: retrotve.js, provider_helpers.js, cdn_resolvers.js"
+animeflv,incluido,Nuvio-plugin-es-main,providers/animeflv.js,1.0.0,original byte a byte
+xupalace,incluido,Nuvio-main,providers/xupalace.js,2.1.0,original byte a byte
+fuegocine,omitido,,,,Sin archivo disponible o sintaxis inválida
+playhubmax,omitido,,,,Sin archivo disponible o sintaxis inválida
+cinemacity,omitido,,,,Sin archivo disponible o sintaxis inválida
+brazucaplay,omitido,,,,Sin archivo disponible o sintaxis inválida
+cuevanaubd,incluido,Nuvio-plugin-es-main,providers/cuevana.js,1.2.0,original byte a byte
+zoowomaniacos,omitido,,,,Sin archivo disponible o sintaxis inválida
+repelishd,omitido,,,,Sin archivo disponible o sintaxis inválida
+cine24h,omitido,,,,Sin archivo disponible o sintaxis inválida
+pelisgratishd,omitido,,,,Sin archivo disponible o sintaxis inválida
+veronline,incluido,latinuvio-V2-main,providers/veronline.js,1.0.0,"empaquetado local: veronline.js, stream_labels.js; ruta corregida"
+seriesgato,omitido,,,,Sin archivo disponible o sintaxis inválida
+seriespapaya,omitido,,,,Sin archivo disponible o sintaxis inválida
+zonaleros,omitido,,,,Sin archivo disponible o sintaxis inválida
+gnulahd,incluido,Nuvio-main,providers/gnulahd.js,2.1.0,original byte a byte
