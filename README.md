@@ -1,5 +1,13 @@
 # Nuvio LATAM Repack
 
+## Instalar en Nuvio
+
+Settings → Plugins → agregar esta URL:
+
+```
+https://raw.githubusercontent.com/pirs02/Nuvio-Repack-Latam/main/manifest.json
+```
+
 ## Acerca del proyecto
 
 Este repositorio es únicamente una recopilación (repack) de diferentes plugins y proveedores existentes para Nuvio, creada para uso personal y con fines de pruebas.
