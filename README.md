@@ -8,7 +8,7 @@ Configuración → Contenido y descubrimiento → Plugins → agregar esta URL:
 https://raw.githubusercontent.com/pirs02/Nuvio-Repack-Latam/main/manifest.json
 ```
 
-## Diferencia entre plugin y addon
+## Diferencia entre plugins y addons (complementos)
 
 Aunque ambos permiten integrar proveedores de contenido en Nuvio, la principal diferencia está en dónde se realizan las búsquedas y cómo se gestionan los resultados.
 
