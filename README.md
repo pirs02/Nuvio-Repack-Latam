@@ -2,7 +2,7 @@
 
 ## Instalar en Nuvio
 
-Settings → Plugins → agregar esta URL:
+Configuración → Contenido y descubrimiento → Plugins → agregar esta URL:
 
 ```
 https://raw.githubusercontent.com/pirs02/Nuvio-Repack-Latam/main/manifest.json
