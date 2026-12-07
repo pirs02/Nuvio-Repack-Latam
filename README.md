@@ -61,15 +61,3 @@ El código conserva los derechos de autor de sus respectivos creadores y está s
 Gracias a todos los desarrolladores que dedican su tiempo, esfuerzo y conocimientos a crear, mantener y compartir estos proyectos con la comunidad.
 
 **Sin su trabajo, esta recopilación no sería posible.**
-
-# Nuvio Latam Repack — pruebas 0.1.0
-
-72 entradas únicas por ID. Versión experimental, sin pruebas de reproducción.
-
-- Se priorizaron archivos autónomos y, a falta de fechas fiables, Nuvio Latam+, Addon Latam, Nuvio Pero Latino, Latinuvio V2, Nuvio Plugin ES y Providers Latino, en ese orden. No implica que sean más recientes.
-- Se excluye el backup explícito de LaMovie y las entradas sin archivo disponible.
-- Los archivos autónomos se copiaron sin cambios; las dependencias locales necesarias se empaquetaron en su propio módulo CommonJS. No se introdujeron resolutores ni cambios de autenticación.
-- No se garantiza que dominios alternativos sean fuentes distintas, ni la compatibilidad del runtime QuickJS.
-- No publiques credenciales privadas. Eliminar un repositorio público no revoca claves ni elimina copias. Revisa permisos de uso y licencias antes de publicar.
-- Para una prueba con fuentes autorizadas, el manifiesto y su carpeta providers deben permanecer juntos. La app puede necesitar descargar de nuevo los archivos.
-- AUDIT.csv documenta la selección. No se incluye inventario de credenciales.
