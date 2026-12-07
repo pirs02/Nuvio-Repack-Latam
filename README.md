@@ -27,7 +27,7 @@ Su objetivo es reunir diferentes proveedores en un único plugin, reducir las fu
 
 **No soy el desarrollador original de los proveedores incluidos.** Mi contribución se limita a la recopilación, organización y consolidación del código existente.
 
-Este proyecto no tiene fines comerciales ni pretende sustituir a los proyectos originales. Tampoco está destinado a su distribución pública.
+Este proyecto no tiene fines comerciales ni pretende sustituir a los proyectos originales. 
 
 ## Créditos y agradecimientos
 
