@@ -8,6 +8,17 @@ Configuración → Contenido y descubrimiento → Plugins → agregar esta URL:
 https://raw.githubusercontent.com/pirs02/Nuvio-Repack-Latam/main/manifest.json
 ```
 
+## Diferencia entre plugin y addon
+
+Aunque ambos permiten integrar proveedores de contenido en Nuvio, la principal diferencia está en dónde se realizan las búsquedas y cómo se gestionan los resultados.
+
+- **Addon (complemento):** las búsquedas se realizan desde un servidor externo. Este servidor almacena los resultados en caché para que las búsquedas posteriores sean más rápidas, evitando tener que repetir todo el proceso desde cero.
+- **Plugin:** las búsquedas se realizan directamente desde el dispositivo del usuario. No depende de un servidor externo que centralice las búsquedas, ya que es el propio dispositivo el que consulta a los proveedores de contenido.
+
+**En resumen:** el addon delega las búsquedas a un servidor y aprovecha su caché, mientras que el plugin realiza las búsquedas directamente desde tu dispositivo.
+
+Ambos pueden ofrecer acceso a los mismos proveedores, pero su funcionamiento y la forma en que gestionan las búsquedas son diferentes.
+
 ## Acerca del proyecto
 
 Este repositorio es únicamente una recopilación (repack) de diferentes plugins y proveedores existentes para Nuvio, creada para uso personal y con fines de pruebas.
