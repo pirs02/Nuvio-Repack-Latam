@@ -418,7 +418,7 @@ async function callOnce(path, bean, baseFields) {
       var j = JSON.parse(text);
       _goodHost = host;
       var rc = j.returnCode;
-      if (rc !== "0" && rc !== undefined && rc !== null) return { _error: String(rc), _msg: j.errorMessage, _path: path };
+      if (rc != null && String(rc) !== "0") return { _error: String(rc), _msg: j.errorMessage, _path: path };
       if (typeof j.data === "string" && j.data) return JSON.parse(C.decryptBody(KEY, j.data));
       return j;
     } catch (e) { last = e; }
@@ -714,7 +714,9 @@ async function findCached(name, year, kind, season) {
   var key = kind + "|" + norm(name) + "|" + (year || "") + "|" + (season == null ? "" : season);
   if (_findCache[key] !== undefined) return _findCache[key];
   var hit = await find(name, year, kind, season);
-  _findCache[key] = hit || null;
+  if (hit && hit.contentId) {
+    _findCache[key] = hit;
+  }
   return hit;
 }
 
