@@ -290,16 +290,134 @@ function descifrarVoe(cifrado, ruidos) {
   }
 }
 
+async function paginaVoe(url, opciones) {
+  const r = await pedir(url, opciones);
+  if (!r || !r.ok) return { html: '', galletas: '', url };
+  let html = '';
+  try {
+    html = (await conLimite(r.text(), 10000, '')) || '';
+  } catch (e) {}
+  return { html, galletas: cookies(r), url: r.url || url };
+}
+
+function unirGalletas(...listas) {
+  const todas = new Map();
+  for (const lista of listas) {
+    for (const par of String(lista || '').split(/;\s*/)) {
+      const corte = par.indexOf('=');
+      if (corte > 0) todas.set(par.slice(0, corte).trim(), par.slice(corte + 1));
+    }
+  }
+  return [...todas].map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+function bytesHex(hex) {
+  const salida = [];
+  for (let i = 0; i + 1 < hex.length; i += 2) salida.push(parseInt(hex.slice(i, i + 2), 16));
+  return salida;
+}
+
+function hexBytes(bytes) {
+  let t = '';
+  for (const b of bytes) t += (b < 16 ? '0' : '') + b.toString(16);
+  return t;
+}
+
+function datoAltcha(textoReto, clave) {
+  const m = textoReto.match(new RegExp(`"${clave}"\\s*:\\s*(?:"([^"]*)"|(\\d+))`));
+  return m ? (m[1] !== undefined ? m[1].replace(/\\\//g, '/') : m[2]) : '';
+}
+
+function resolverAltcha(textoReto) {
+  const algoritmo = datoAltcha(textoReto, 'algorithm');
+  if (algoritmo && !/pbkdf2\/sha-?256/i.test(algoritmo)) return null;
+  const nonce = datoAltcha(textoReto, 'nonce');
+  const sal = datoAltcha(textoReto, 'salt');
+  const prefijo = datoAltcha(textoReto, 'keyPrefix').toLowerCase();
+  const costo = parseInt(datoAltcha(textoReto, 'cost'), 10) || 0;
+  const largo = parseInt(datoAltcha(textoReto, 'keyLength'), 10) || 32;
+  if (!/^[0-9a-f]+$/i.test(nonce) || !/^[0-9a-f]+$/i.test(sal) || !/^[0-9a-f]+$/.test(prefijo) || costo <= 0) return null;
+  const nativo = typeof __crypto_pbkdf2_hex === 'function';
+  const comienzo = Date.now();
+  const tope = nativo ? Math.max(4000, restante() - 12000) : RELOJ ? 9000 : 6000;
+  const salBytes = bytesHex(sal);
+  const nonceBytes = bytesHex(nonce);
+  for (let contador = 0; contador < 50000; contador++) {
+    if (Date.now() - comienzo > tope) break;
+    const cuenta = [(contador >>> 24) & 255, (contador >>> 16) & 255, (contador >>> 8) & 255, contador & 255];
+    let clave = '';
+    try {
+      clave = nativo ? String(__crypto_pbkdf2_hex(nonce + hexBytes(cuenta), sal, costo, largo * 8, 'SHA256') || '').toLowerCase() : hexBytes(pbkdf2Js(nonceBytes.concat(cuenta), salBytes, costo, largo));
+    } catch (e) {
+      return null;
+    }
+    if (clave.startsWith(prefijo)) {
+      anotar(`Voe: desafío resuelto con ${contador + 1} intentos en ${((Date.now() - comienzo) / 1000).toFixed(1)}s`);
+      return { contador, clave };
+    }
+    if (!nativo && contador === 0 && (Date.now() - comienzo) * Math.min(Math.pow(16, prefijo.length), 1024) / 2 > tope * 4) break;
+  }
+  anotar(`Voe: desafío sin resolver en ${((Date.now() - comienzo) / 1000).toFixed(1)}s (costo ${costo})`);
+  return null;
+}
+
+async function pasarAltchaVoe(pagina) {
+  const ficha = (pagina.html.match(/<input[^>]+name=["']_token["'][^>]*>/i) || [''])[0];
+  const token = entidades((ficha.match(/value=["']([^"']*)["']/i) || [])[1] || '');
+  const widget = (pagina.html.match(/<altcha-widget\b[^>]*>/i) || [''])[0];
+  const reto = entidades((widget.match(/\bchallenge(?:-?url)?=["']([^"']+)["']/i) || [])[1] || '').trim();
+  if (!token || !reto) return null;
+  let galletas = pagina.galletas;
+  let textoReto = reto.startsWith('{') ? reto : '';
+  if (!textoReto) {
+    const r = await pedir(absoluta(reto, pagina.url), { headers: Object.assign({ Referer: pagina.url, Accept: 'application/json, text/plain, */*' }, galletas ? { Cookie: galletas } : {}) });
+    if (!r || !r.ok) return null;
+    galletas = unirGalletas(galletas, cookies(r));
+    textoReto = (await conLimite(r.text(), 10000, '')) || '';
+  }
+  const solucion = resolverAltcha(textoReto);
+  if (!solucion) return null;
+  let parametros = (textoReto.match(/"parameters"\s*:\s*(\{[^{}]*\})/) || [])[1];
+  if (!parametros) {
+    try {
+      parametros = JSON.stringify(JSON.parse(textoReto).parameters);
+    } catch (e) {}
+  }
+  const firma = (textoReto.match(/"signature"\s*:\s*"([^"]+)"/) || [])[1];
+  if (!parametros || !firma) return null;
+  const carga = btoa(`{"challenge":{"parameters":${parametros},"signature":"${firma}"},"solution":{"counter":${solucion.contador},"derivedKey":"${solucion.clave}","time":1}}`);
+  const casa = origen(pagina.url);
+  for (const valor of [encodeURIComponent(carga), encodeURIComponent(encodeURIComponent(carga))]) {
+    const r = await pedir(pagina.url, {
+      method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded', Origin: casa, Referer: pagina.url }, galletas ? { Cookie: galletas } : {}),
+      body: `_token=${encodeURIComponent(token)}&access=0&altcha=${valor}`
+    });
+    if (!r || !r.ok) continue;
+    const html = (await conLimite(r.text(), 10000, '')) || '';
+    if (/<script type="application\/json">/i.test(html)) return { html, galletas: unirGalletas(galletas, cookies(r)), url: r.url || pagina.url };
+  }
+  return null;
+}
+
 async function resolverVoe(url, referer) {
   let actual = url;
   let html = '';
+  let pagina = null;
   for (let i = 0; i < 3; i++) {
-    html = await texto(actual, { headers: { Referer: i === 0 && referer ? referer : actual } });
+    pagina = await paginaVoe(actual, { headers: { Referer: i === 0 && referer ? referer : actual } });
+    html = pagina.html;
     const salto = html.length < 4000 && html.match(/window\.location\.href\s*=\s*['"]([^'"]+)['"]/i);
     if (!salto) break;
     actual = absoluta(salto[1], actual);
   }
   if (!html) return [];
+  if (/altcha-widget/i.test(html) && !/<script type="application\/json">/i.test(html)) {
+    const pasada = await pasarAltchaVoe(pagina);
+    if (!pasada) return [];
+    html = pasada.html;
+    actual = pasada.url;
+  }
   const bloque = html.match(/<script type="application\/json">([\s\S]*?)<\/script>(?:\s*<script[^>]*src=["']([^"']+)["'])?/i);
   if (bloque) {
     let cifrado = '';
@@ -390,6 +508,87 @@ function sha256Palabras(texto) {
   return [h0, h1, h2, h3, h4, h5, h6, h7];
 }
 
+const SHA_INICIAL = Int32Array.from([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+
+function comprimirSha(estado, bloque, salida) {
+  const m = SHA_M;
+  for (let i = 0; i < 16; i++) m[i] = bloque[i];
+  for (let i = 16; i < 64; i++) {
+    const x = m[i - 15];
+    const y = m[i - 2];
+    m[i] = (m[i - 16] + (((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)) + m[i - 7] + (((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10))) | 0;
+  }
+  let a = estado[0], b = estado[1], c = estado[2], d = estado[3], e = estado[4], f = estado[5], g = estado[6], h = estado[7];
+  for (let i = 0; i < 64; i++) {
+    const t1 = (h + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + SHA_K[i] + m[i]) | 0;
+    const t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+    h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+  }
+  salida[0] = (estado[0] + a) | 0; salida[1] = (estado[1] + b) | 0; salida[2] = (estado[2] + c) | 0; salida[3] = (estado[3] + d) | 0;
+  salida[4] = (estado[4] + e) | 0; salida[5] = (estado[5] + f) | 0; salida[6] = (estado[6] + g) | 0; salida[7] = (estado[7] + h) | 0;
+}
+
+function palabrasDeBytes(bytes, total) {
+  const w = new Int32Array(total);
+  for (let i = 0; i < bytes.length; i++) w[i >> 2] |= bytes[i] << (24 - (i & 3) * 8);
+  return w;
+}
+
+function shaBytes(bytes) {
+  const largo = bytes.length;
+  const total = ((largo + 9 + 63) >> 6) << 4;
+  const w = palabrasDeBytes(bytes, total);
+  w[largo >> 2] |= 0x80 << (24 - (largo & 3) * 8);
+  w[total - 1] = largo * 8;
+  const estado = Int32Array.from(SHA_INICIAL);
+  for (let i = 0; i < total; i += 16) comprimirSha(estado, w.subarray(i, i + 16), estado);
+  const salida = [];
+  for (let i = 0; i < 32; i++) salida.push((estado[i >> 2] >>> (24 - (i & 3) * 8)) & 255);
+  return salida;
+}
+
+function pbkdf2Js(clave, sal, iteraciones, largo) {
+  const k = clave.length > 64 ? shaBytes(clave) : clave;
+  const interno = new Int32Array(16);
+  const externo = new Int32Array(16);
+  for (let i = 0; i < 64; i++) {
+    const v = i < k.length ? k[i] : 0;
+    interno[i >> 2] |= (v ^ 0x36) << (24 - (i & 3) * 8);
+    externo[i >> 2] |= (v ^ 0x5c) << (24 - (i & 3) * 8);
+  }
+  const estadoI = new Int32Array(8);
+  const estadoE = new Int32Array(8);
+  comprimirSha(SHA_INICIAL, interno, estadoI);
+  comprimirSha(SHA_INICIAL, externo, estadoE);
+  const bloque = new Int32Array(16);
+  bloque[8] = 0x80000000;
+  bloque[15] = 768;
+  const medio = new Int32Array(8);
+  const u = new Int32Array(8);
+  const salida = [];
+  for (let n = 1; salida.length < largo; n++) {
+    const primero = sal.concat([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
+    const total = ((primero.length + 9 + 63) >> 6) << 4;
+    const w = palabrasDeBytes(primero, total);
+    w[primero.length >> 2] |= 0x80 << (24 - (primero.length & 3) * 8);
+    w[total - 1] = (primero.length + 64) * 8;
+    const estado = Int32Array.from(estadoI);
+    for (let i = 0; i < total; i += 16) comprimirSha(estado, w.subarray(i, i + 16), estado);
+    for (let i = 0; i < 8; i++) bloque[i] = estado[i];
+    comprimirSha(estadoE, bloque, u);
+    const t = Int32Array.from(u);
+    for (let it = 1; it < iteraciones; it++) {
+      for (let i = 0; i < 8; i++) bloque[i] = u[i];
+      comprimirSha(estadoI, bloque, medio);
+      for (let i = 0; i < 8; i++) bloque[i] = medio[i];
+      comprimirSha(estadoE, bloque, u);
+      for (let i = 0; i < 8; i++) t[i] ^= u[i];
+    }
+    for (let i = 0; i < 32 && salida.length < largo; i++) salida.push((t[i >> 2] >>> (24 - (i & 3) * 8)) & 255);
+  }
+  return salida;
+}
+
 function nonceTrabajo(reto, dificultad) {
   for (let n = 0; n < 20000000; n++) {
     const p = sha256Palabras(reto + n);
@@ -468,7 +667,433 @@ function bytesBase64Url(t) {
   return CryptoJS.enc.Base64.parse(b);
 }
 
+const resolverLuna = (() => {
+  const CURVA = {
+    p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+    n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+    x: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+    y: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')
+  };
+  const CERO = BigInt(0);
+  const UNO = BigInt(1);
+  const DOS = BigInt(2);
+  const TRES = BigInt(3);
+  const CUATRO = BigInt(4);
+  const OCHO = BigInt(8);
+  let dispositivoLuna = '';
+  let visorLuna = '';
+  let llaveLuna = null;
+  let paseLuna = null;
+  let pendienteLuna = null;
+  const UA_LUNA = 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Mobile Safari/537.36';
+  const NAVEGADOR_LUNA = {
+    'User-Agent': UA_LUNA,
+    'Accept-Language': 'es-ES,es;q=0.9',
+    'sec-ch-ua': '"Chromium";v="152", "Not?A_Brand";v="24", "Google Chrome";v="152"',
+    'sec-ch-ua-mobile': '?1',
+    'sec-ch-ua-platform': '"Android"',
+    'Sec-Fetch-Dest': 'empty',
+    'Sec-Fetch-Mode': 'cors',
+    'Sec-Fetch-Site': 'same-origin'
+  };
+  const CLIENTE_LUNA = {
+    user_agent: UA_LUNA,
+    architecture: '',
+    bitness: '64',
+    platform: 'Android',
+    platform_version: '16',
+    model: 'Pixel 10',
+    ua_full_version: '152.0.7977.132',
+    brand_full_versions: [{ brand: 'Chromium', version: '152.0.7977.132' }, { brand: 'Not?A_Brand', version: '24.0.0.0' }, { brand: 'Google Chrome', version: '152.0.7977.132' }],
+    pixel_ratio: 0.9004614353179932,
+    screen_width: 1517,
+    screen_height: 852,
+    color_depth: 24,
+    languages: ['es-ES', 'es'],
+    timezone: 'America/Mexico_City',
+    hardware_concurrency: 4,
+    device_memory: 4,
+    touch_points: 1,
+    webgl_vendor: 'Google Inc. (Intel)',
+    webgl_renderer: 'ANGLE (Intel, Mesa Intel(R) UHD Graphics 600 (GLK 2), OpenGL ES 3.2)',
+    canvas_hash: 'ziArhzCs61c8-4NE3RN9IokSDXygiLWfYAWc4_nSyI8',
+    audio_hash: 'Q6FIrN6OYk4-8qILTIDrwcAVs_cBZ_9oao7-UJIYBF0',
+    webgl_params_hash: 'nDMFz00r2AnRtyhZ4DxXxt7qXk5rtn0Jc-5QCeoiE4I',
+    fonts_hash: 'MJLQMnY3gnWbA-3d1lqZ6ZzwSkuSoT1eVkUYUCVibSo',
+    codecs_hash: 'qJye5DfMLC0co_nw835Vyx_VcUOEnA01Coov9OtwHZs',
+    media_devices: 'ai1ao1vi1',
+    pointer_type: 'coarse,touch',
+    extra: { vendor: 'Google Inc.', appVersion: UA_LUNA.replace(/^Mozilla\//, '') }
+  };
+
+  function resto(a, m) {
+    const r = a % m;
+    return r < CERO ? r + m : r;
+  }
+
+  function potencia(base, exponente, m) {
+    let r = UNO;
+    let b = resto(base, m);
+    let e = exponente;
+    while (e > CERO) {
+      if (e & UNO) r = (r * b) % m;
+      b = (b * b) % m;
+      e >>= UNO;
+    }
+    return r;
+  }
+
+  function inversoMod(a, m) {
+    return potencia(a, m - DOS, m);
+  }
+
+  function doblar(q) {
+    const { p } = CURVA;
+    if (!q || q[1] === CERO) return null;
+    const [x, y, z] = q;
+    const delta = (z * z) % p;
+    const gamma = (y * y) % p;
+    const beta = (x * gamma) % p;
+    const alfa = resto(TRES * (x - delta) * (x + delta), p);
+    const x3 = resto(alfa * alfa - OCHO * beta, p);
+    const z3 = resto((y + z) * (y + z) - gamma - delta, p);
+    const y3 = resto(alfa * (CUATRO * beta - x3) - OCHO * gamma * gamma, p);
+    return [x3, y3, z3];
+  }
+
+  function sumar(a, b) {
+    const { p } = CURVA;
+    if (!a) return b;
+    if (!b) return a;
+    const z1 = (a[2] * a[2]) % p;
+    const z2 = (b[2] * b[2]) % p;
+    const u1 = (a[0] * z2) % p;
+    const u2 = (b[0] * z1) % p;
+    const s1 = (((a[1] * z2) % p) * b[2]) % p;
+    const s2 = (((b[1] * z1) % p) * a[2]) % p;
+    if (u1 === u2) return s1 === s2 ? doblar(a) : null;
+    const h = resto(u2 - u1, p);
+    const r = resto(s2 - s1, p);
+    const h2 = (h * h) % p;
+    const h3 = (h2 * h) % p;
+    const x3 = resto(r * r - h3 - DOS * u1 * h2, p);
+    const y3 = resto(r * (u1 * h2 - x3) - s1 * h3, p);
+    const z3 = (((h * a[2]) % p) * b[2]) % p;
+    return [x3, y3, z3];
+  }
+
+  function multiplicar(k) {
+    let r = null;
+    let q = [CURVA.x, CURVA.y, UNO];
+    let e = k;
+    while (e > CERO) {
+      if (e & UNO) r = sumar(r, q);
+      q = doblar(q);
+      e >>= UNO;
+    }
+    if (!r) return null;
+    const zi = inversoMod(r[2], CURVA.p);
+    const zi2 = (zi * zi) % CURVA.p;
+    return [(r[0] * zi2) % CURVA.p, (((r[1] * zi2) % CURVA.p) * zi) % CURVA.p];
+  }
+
+  function hexAzar(bytes) {
+    let t = '';
+    for (let i = 0; i < bytes; i++) t += Math.floor(Math.random() * 256).toString(16).padStart(2, '0');
+    return t;
+  }
+
+  function escalarAzar() {
+    return resto(BigInt(`0x${hexAzar(40)}`), CURVA.n - UNO) + UNO;
+  }
+
+  function hex32(v) {
+    return v.toString(16).padStart(64, '0');
+  }
+
+  function base64Url(palabras) {
+    return palabras.toString(CryptoJS.enc.Base64).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function hexUrl(hex) {
+    return base64Url(CryptoJS.enc.Hex.parse(hex));
+  }
+
+  function idLuna() {
+    return hexUrl(hexAzar(16));
+  }
+
+  function firmarLuna(texto) {
+    if (!llaveLuna) {
+      const nueva = escalarAzar();
+      llaveLuna = { privada: nueva, publica: multiplicar(nueva) };
+    }
+    const { privada, publica } = llaveLuna;
+    const e = BigInt(`0x${CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(texto)).toString(CryptoJS.enc.Hex)}`);
+    for (let intento = 0; intento < 8; intento++) {
+      const k = escalarAzar();
+      const punto = multiplicar(k);
+      const r = resto(punto[0], CURVA.n);
+      if (r === CERO) continue;
+      const s = resto(inversoMod(k, CURVA.n) * (e + r * privada), CURVA.n);
+      if (s === CERO) continue;
+      return {
+        firma: hexUrl(hex32(r) + hex32(s)),
+        clave: { crv: 'P-256', ext: true, key_ops: ['verify'], kty: 'EC', x: hexUrl(hex32(publica[0])), y: hexUrl(hex32(publica[1])) }
+      };
+    }
+    return null;
+  }
+
+  function abrirLuna(datos) {
+    const partes = (datos.key_parts || []).map(bytesBase64Url);
+    const cortas = partes.filter((x) => x.sigBytes === 16);
+    if (cortas.length < 2 || !datos.iv || !datos.payload) return '';
+    const clave = cortas[0].clone().concat(cortas[1]);
+    const vector = bytesBase64Url(datos.iv);
+    if (vector.sigBytes !== 12) return '';
+    const todo = bytesBase64Url(datos.payload);
+    try {
+      if (CryptoJS.mode.CTR) {
+        const contador = vector.clone().concat(CryptoJS.lib.WordArray.create([2], 4));
+        const cifrado = CryptoJS.lib.WordArray.create(todo.words.slice(0, Math.ceil((todo.sigBytes - 16) / 4)), todo.sigBytes - 16);
+        return CryptoJS.AES.decrypt({ ciphertext: cifrado }, clave, { iv: contador, mode: CryptoJS.mode.CTR, padding: CryptoJS.pad.NoPadding }).toString(CryptoJS.enc.Utf8);
+      }
+      if (CryptoJS.mode.GCM) return CryptoJS.AES.decrypt({ ciphertext: todo }, clave, { iv: vector, mode: CryptoJS.mode.GCM, padding: CryptoJS.pad.NoPadding }).toString(CryptoJS.enc.Utf8);
+    } catch (e) {
+      return '';
+    }
+    return '';
+  }
+
+  const TABLA_LUNA = new Int32Array(512);
+
+  function hashLuna(texto) {
+    let a = 1779033703 | 0;
+    let b = 3144134277 | 0;
+    let c = 1013904242 | 0;
+    let d = 2773480762 | 0;
+    let x;
+    for (let i = 0; i < texto.length; i++) {
+      a = (a + (texto.charCodeAt(i) & 255)) | 0;
+      a = (a << 7) | (a >>> 25);
+      a = (a + b) | 0; x = d ^ a; d = (x << 16) | (x >>> 16);
+      c = (c + d) | 0; x = b ^ c; b = (x << 12) | (x >>> 20);
+      a = (a + b) | 0; x = d ^ a; d = (x << 8) | (x >>> 24);
+      c = (c + d) | 0; x = b ^ c; b = (x << 7) | (x >>> 25);
+    }
+    for (let i = 0; i < 8; i++) {
+      a = (a + b) | 0; x = d ^ a; d = (x << 16) | (x >>> 16);
+      c = (c + d) | 0; x = b ^ c; b = (x << 12) | (x >>> 20);
+      a = (a + b) | 0; x = d ^ a; d = (x << 8) | (x >>> 24);
+      c = (c + d) | 0; x = b ^ c; b = (x << 7) | (x >>> 25);
+    }
+    const r = TABLA_LUNA;
+    for (let i = 0; i < 512; i++) {
+      a = (a + b) | 0; x = d ^ a; d = (x << 16) | (x >>> 16);
+      c = (c + d) | 0; x = b ^ c; b = (x << 12) | (x >>> 20);
+      a = (a + b) | 0; x = d ^ a; d = (x << 8) | (x >>> 24);
+      c = (c + d) | 0; x = b ^ c; b = (x << 7) | (x >>> 25);
+      r[i] = a ^ c;
+    }
+    for (let vuelta = 0; vuelta < 2; vuelta++) {
+      for (let s = 0; s < 512; s++) {
+        let v = (r[s] + r[r[s] & 511]) | 0;
+        v = (v << 13) | (v >>> 19);
+        v ^= Math.imul(r[(s + 1) & 511], -1640531535);
+        r[s] = v;
+        a ^= v;
+        a = (a + b) | 0; x = d ^ a; d = (x << 16) | (x >>> 16);
+        c = (c + d) | 0; x = b ^ c; b = (x << 12) | (x >>> 20);
+        a = (a + b) | 0; x = d ^ a; d = (x << 8) | (x >>> 24);
+        c = (c + d) | 0; x = b ^ c; b = (x << 7) | (x >>> 25);
+      }
+    }
+    const salida = [];
+    for (let i = 0; i < 8; i++) {
+      a = (a + b) | 0; x = d ^ a; d = (x << 16) | (x >>> 16);
+      c = (c + d) | 0; x = b ^ c; b = (x << 12) | (x >>> 20);
+      a = (a + b) | 0; x = d ^ a; d = (x << 8) | (x >>> 24);
+      c = (c + d) | 0; x = b ^ c; b = (x << 7) | (x >>> 25);
+      let s = a;
+      const base = i * 64;
+      for (let k = 0; k < 64; k++) {
+        const v = r[base + k];
+        s = (s + v) | 0;
+        s = (s << 5) | (s >>> 27);
+        s ^= Math.imul(v, -2048144777);
+      }
+      salida.push((s ^ c) >>> 0);
+    }
+    return salida;
+  }
+
+  function cerosLuna(p) {
+    let n = 0;
+    for (let i = 0; i < p.length; i++) {
+      if (p[i] === 0) {
+        n += 32;
+        continue;
+      }
+      return n + Math.clz32(p[i]);
+    }
+    return n;
+  }
+
+  async function trabajoLuna(tarea, tope) {
+    if (!(tarea.dificultad > 0)) return '0';
+    const prefijo = `${tarea.nonce}:`;
+    const comienzo = Date.now();
+    for (let n = tarea.siguiente; ; n++) {
+      if (cerosLuna(hashLuna(prefijo + n)) >= tarea.dificultad) return String(n);
+      if ((n & 1023) === 1023) {
+        tarea.siguiente = n + 1;
+        if (Date.now() - comienzo > tope) return null;
+        if (RELOJ) await esperar(0);
+      }
+    }
+  }
+
+  async function captchaLuna(baseMarco, codigo, huella, cabeceras, pasos) {
+    let tarea = pendienteLuna && pendienteLuna.base === baseMarco && Date.now() < pendienteLuna.vence ? pendienteLuna : null;
+    if (tarea) {
+      pasos.push(`retomando prueba desde ${tarea.siguiente}`);
+    } else {
+      const reto = await enviarLuna(`${baseMarco}/api/videos/${codigo}/embed/captcha`, { fingerprint: huella }, cabeceras, pasos);
+      if (!reto || !reto.pow_token) return '';
+      tarea = { base: baseMarco, codigo, token: reto.pow_token, nonce: String(reto.pow_nonce || ''), dificultad: Number(reto.pow_difficulty) || 0, siguiente: 0, vence: Date.now() + (Number(reto.expires_in) || 25) * 1000 - 4000 };
+      pendienteLuna = tarea;
+    }
+    const tope = Math.max(3000, Math.min(tarea.vence - Date.now(), restante() - 8000));
+    const comienzo = Date.now();
+    const desde = tarea.siguiente;
+    const solucion = await trabajoLuna(tarea, tope);
+    pasos.push(`prueba ${tarea.dificultad} ${solucion === null ? 'sin resolver' : 'resuelta'} en ${((Date.now() - comienzo) / 1000).toFixed(1)}s (${(solucion === null ? tarea.siguiente : Number(solucion) + 1) - desde} intentos)`);
+    if (solucion === null) return '';
+    pendienteLuna = null;
+    const r = await enviarLuna(`${baseMarco}/api/videos/${tarea.codigo}/embed/captcha/verify`, { pow_token: tarea.token, solution: solucion, fingerprint: huella }, cabeceras, pasos);
+    if (!r || r.status !== 'ok' || !r.token) return '';
+    paseLuna = { token: r.token, vence: Date.now() + Math.max(60, (Number(r.expires_in) || 600) - 30) * 1000 };
+    return r.token;
+  }
+
+  function paseCompartido(baseMarco, codigo, huella, cabeceras, pasos) {
+    if (paseLuna && paseLuna.token && Date.now() < paseLuna.vence) return Promise.resolve(paseLuna.token);
+    if (paseLuna && paseLuna.promesa) {
+      pasos.push('esperando la prueba de otro servidor');
+      return paseLuna.promesa;
+    }
+    const promesa = captchaLuna(baseMarco, codigo, huella, cabeceras, pasos).catch(() => '');
+    paseLuna = { promesa };
+    promesa.then((t) => {
+      if (!t && paseLuna && paseLuna.promesa === promesa) paseLuna = null;
+    });
+    return promesa;
+  }
+
+  async function enviarLuna(url, cuerpo, cabeceras, pasos) {
+    const r = await pedir(url, { method: 'POST', headers: Object.assign({ Accept: '*/*' }, NAVEGADOR_LUNA, cuerpo === '' ? {} : { 'Content-Type': 'application/json' }, cabeceras), body: cuerpo === '' ? '' : JSON.stringify(cuerpo) });
+    const paso = url.replace(/^.*\/api\/videos\//, '').replace(/^[\w-]+\/embed\//, '').replace(/^access\//, '');
+    if (!r || !r.status) {
+      pasos.push(`${paso} sin respuesta`);
+      return null;
+    }
+    const texto = (await conLimite(r.text(), 10000, '')) || '';
+    if (!r.ok) {
+      pasos.push(`${paso} ${r.status} ${texto.replace(/\s+/g, ' ').slice(0, 60)}`);
+      return null;
+    }
+    pasos.push(`${paso} ok`);
+    try {
+      return JSON.parse(texto);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function resolverLuna(url) {
+    const m = url.match(/\/(?:e|d|download)\/([a-zA-Z0-9]+)/);
+    if (!m) return [];
+    const pasos = [];
+    const base = origen(url);
+    const embed = `${base}/e/${m[1]}`;
+    const detalle = await json(`${base}/api/videos/${m[1]}/embed/details`, { headers: Object.assign({}, NAVEGADOR_LUNA, { Accept: '*/*', Referer: embed, 'X-Embed-Parent': embed }) });
+    const marco = detalle && detalle.embed_frame_url;
+    if (!marco) {
+      anotar(`Filemoon ${m[1]}: sin marco`);
+      return [];
+    }
+    const baseMarco = origen(marco);
+    const cabeceras = { Referer: marco, Origin: baseMarco };
+    let acceso = null;
+    for (let vuelta = 0; vuelta < 3; vuelta++) {
+      const reto = await enviarLuna(`${baseMarco}/api/videos/access/challenge`, '', cabeceras, pasos);
+      if (!reto || !reto.nonce || !reto.challenge_id) break;
+      const prueba = firmarLuna(reto.nonce);
+      if (!prueba) break;
+      const conocido = visorLuna && dispositivoLuna;
+      const respuesta = await enviarLuna(`${baseMarco}/api/videos/access/attest`, {
+        viewer_id: conocido ? visorLuna : '',
+        device_id: conocido ? dispositivoLuna : '',
+        challenge_id: reto.challenge_id,
+        nonce: reto.nonce,
+        signature: prueba.firma,
+        public_key: prueba.clave,
+        client: CLIENTE_LUNA,
+        storage: conocido ? { local_storage: visorLuna, indexed_db: `${visorLuna}:${dispositivoLuna}`, cache_storage: `${visorLuna}:${dispositivoLuna}` } : {},
+        attributes: { entropy: 'high' }
+      }, cabeceras, pasos);
+      if (!respuesta || !respuesta.token) break;
+      acceso = respuesta;
+      if (respuesta.viewer_id) visorLuna = respuesta.viewer_id;
+      if (respuesta.device_id) dispositivoLuna = respuesta.device_id;
+      pasos.push(`confianza ${Math.round((Number(respuesta.confidence) || 0) * 100)}%`);
+      if (conocido && Number(respuesta.confidence) >= 0.85) break;
+      if (vuelta > 0 && !conocido) break;
+    }
+    if (!acceso) {
+      anotar(`Filemoon ${m[1]}: sin permiso · ${pasos.join(' → ')}`);
+      return [];
+    }
+    const visor = visorLuna;
+    const equipo = dispositivoLuna;
+    const huella = { token: acceso.token, viewer_id: acceso.viewer_id || visor, device_id: acceso.device_id || equipo, confidence: acceso.confidence };
+    const cabecerasVideo = Object.assign({ 'X-Embed-Parent': embed }, cabeceras);
+    const guardado = paseLuna && paseLuna.token && Date.now() < paseLuna.vence ? paseLuna.token : '';
+    if (guardado) pasos.push('pase guardado');
+    let play = await enviarLuna(`${baseMarco}/api/videos/${m[1]}/embed/playback`, { fingerprint: huella }, guardado ? Object.assign({ 'X-Captcha-Token': guardado }, cabecerasVideo) : cabecerasVideo, pasos);
+    if ((!play || !play.playback) && guardado) paseLuna = null;
+    if (!play || !play.playback) {
+      const pase = await paseCompartido(baseMarco, m[1], huella, cabecerasVideo, pasos);
+      if (pase) play = await enviarLuna(`${baseMarco}/api/videos/${m[1]}/embed/playback`, { fingerprint: huella }, Object.assign({ 'X-Captcha-Token': pase }, cabecerasVideo), pasos);
+    }
+    if (!play || !play.playback) {
+      anotar(`Filemoon ${m[1]}: ${pasos.join(' → ')}`);
+      return [];
+    }
+    const claro = abrirLuna(play.playback);
+    let fuentes = [];
+    try {
+      const datos = JSON.parse(claro.replace(/^﻿/, ''));
+      fuentes = [].concat(datos.sources || datos.source || []);
+    } catch (e) {
+      anotar(`Filemoon ${m[1]}: no se pudo descifrar`);
+      return [];
+    }
+    anotar(`Filemoon ${m[1]}: ${pasos.join(' → ')} → video listo`);
+    const fuente = fuentes.find((f) => f && /m3u8/.test(f.url || '')) || fuentes[0];
+    const destino = typeof fuente === 'string' ? fuente : fuente && fuente.url;
+    return enlace(destino, 'Filemoon', { Referer: `${baseMarco}/`, Origin: baseMarco, 'User-Agent': UA_LUNA }, calidadTexto(fuente && fuente.label));
+  }
+  return resolverLuna;
+})();
+
 async function resolverByse(url) {
+  const nuevo = await resolverLuna(url).catch(() => []);
+  return nuevo.length ? nuevo : resolverByseViejo(url);
+}
+
+async function resolverByseViejo(url) {
   const base = origen(url);
   const codigo = url.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop();
   const detalle = await json(`${base}/api/videos/${codigo}/embed/details`, { headers: { Referer: url, 'X-Requested-With': 'XMLHttpRequest' } });

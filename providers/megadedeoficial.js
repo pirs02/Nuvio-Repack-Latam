@@ -1,123 +1,16 @@
-(function(nativeRequire, outerModule) {
-const factories = Object.create(null);
-factories["megadedeoficial.js"] = function(require,module,exports) {
-/**
- * MegaDedeOficial — megadede.mobi.
- *
- * Verified live 2026-11-10:
- *   GET /vidurl/<imdb>/                (movie)
- *   GET /vidurl/<imdb>-<S>x<EE>/       (episode, two-digit episode)
- *   -> page contains POW_CHALLENGE, POW_DIFFICULTY, POW_SALT and
- *      `const dataLink = [...]` with AES-CBC encrypted embed links.
- *   PoW: sha256(challenge+nonce) hex starts with `difficulty` zeros;
- *        key = sha256(challenge+nonce+salt), iv = first 16 bytes of link.
- *   resolve the decrypted embeds with cdn_resolvers.
- */
-const H = require('./provider_helpers.js');
-const CryptoJS = require('crypto-js');
-
-const HOST = 'https://megadede.mobi';
-const DEBUG = false;
-function log() { if (DEBUG) console.log.apply(console, ['[MegaDede]'].concat([].slice.call(arguments))); }
-
-const LANG = { LAT: 'Latino', ESP: 'Castellano', CAST: 'Castellano', SUB: 'Subtitulado', VOSE: 'Subtitulado' };
-
-async function imdbId(id, type) {
-  if (String(id).indexOf('tt') === 0) return String(id);
-  const data = await H.fetchJson(`https://api.themoviedb.org/3/${type}/${id}/external_ids?api_key=${H.TMDB_KEY}`, null, 8000);
-  return data && data.imdb_id ? data.imdb_id : null;
-}
-
-function solvePow(challenge, difficulty, salt) {
-  const prefix = new Array(difficulty + 1).join('0');
-  let nonce = 0;
-  for (;;) {
-    const hash = CryptoJS.SHA256(challenge + nonce).toString(CryptoJS.enc.Hex);
-    if (hash.indexOf(prefix) === 0) {
-      return { nonce: nonce, key: CryptoJS.SHA256(challenge + nonce + salt) };
-    }
-    nonce += 1;
-    if (nonce > 20000000) return null;
-  }
-}
-
-function aesDecrypt(encLink, key) {
-  try {
-    const raw = CryptoJS.enc.Base64.parse(encLink);
-    const iv = CryptoJS.lib.WordArray.create(raw.words.slice(0, 4), 16);
-    const ciphertext = CryptoJS.lib.WordArray.create(raw.words.slice(4), raw.sigBytes - 16);
-    const decrypted = CryptoJS.AES.decrypt({ ciphertext: ciphertext }, key, {
-      iv: iv,
-      mode: CryptoJS.mode.CBC,
-      padding: CryptoJS.pad.Pkcs7,
-    });
-    const text = decrypted.toString(CryptoJS.enc.Utf8);
-    return /^https?:\/\//i.test(text) ? text : null;
-  } catch (e) { return null; }
-}
-
-async function getStreams(id, type, season, episode) {
-  if (!id || !type) return [];
-  const imdb = await imdbId(id, type);
-  if (!imdb) return log('no imdb id'), [];
-
-  let path = `/vidurl/${imdb}/`;
-  if (type === 'tv') {
-    const ep = String(parseInt(episode, 10) || 1).padStart(2, '0');
-    path = `/vidurl/${imdb}-${parseInt(season, 10) || 1}x${ep}/`;
-  }
-  const page = await H.fetchText(HOST + path, { Referer: HOST + '/' }, 15000);
-  if (page.status !== 200) return log('page', page.status), [];
-
-  const challenge = (page.text.match(/POW_CHALLENGE\s*=\s*['"]([^'"]+)['"]/) || [])[1];
-  const difficulty = parseInt((page.text.match(/POW_DIFFICULTY\s*=\s*(\d+)/) || [])[1], 10);
-  const salt = (page.text.match(/POW_SALT\s*=\s*['"]([^'"]+)['"]/) || [])[1];
-  const dataLinkRaw = (page.text.match(/(?:const|let)\s+dataLink\s*=\s*(\[[\s\S]*?\]);/) || [])[1];
-  if (!challenge || !difficulty || !salt || !dataLinkRaw) return log('no pow payload'), [];
-
-  const solution = solvePow(challenge, difficulty, salt);
-  if (!solution) return [];
-  let dataLink = [];
-  try { dataLink = JSON.parse(dataLinkRaw); } catch (e) { return []; }
-
-  const streams = [];
-  const seen = new Set();
-  for (const item of dataLink) {
-    const lang = LANG[String(item.video_language || '').toUpperCase()] || 'Latino';
-    for (const embed of item.sortedEmbeds || []) {
-      if (embed.type && embed.type !== 'video') continue;
-      if (!embed.link) continue;
-      const url = aesDecrypt(embed.link, solution.key);
-      if (!url || seen.has(url)) continue;
-      seen.add(url);
-      const resolved = await H.resolveEmbed(url);
-      if (!resolved || !resolved.url) continue;
-      const quality = resolved.quality || H.qualityOf(resolved.url);
-      streams.push({
-        name: 'MegaDedeOficial',
-        title: `${quality} · ${lang} · ${embed.servername || resolved.server || 'Online'}`,
-        url: resolved.url,
-        quality: quality,
-        headers: resolved.headers || {},
-      });
-      if (streams.length >= 8) break;
-    }
-  }
-  log(streams.length, 'sources for', path);
-  return streams;
-}
-
-module.exports = { getStreams };
-
-};
-factories["provider_helpers.js"] = function(require,module,exports) {
+const loadLocal0 = (() => {
+  let cached;
+  return () => {
+    if (!cached) {
+      const module = { exports: {} };
+      ((module, exports) => {
 /**
  * provider_helpers.js — shared helpers for the latinuvio providers added in
  * 2026-11 (VitaminagG, RetroTve, SeriesGato, HomeCine, Cuevana).
  *
  * Self-contained: global fetch + the sibling cdn_resolvers.js module.
  */
-const cdn = require('./cdn_resolvers.js');
+const cdn = loadLocal1();
 
 const TMDB_KEY = '439c478a771f35c05022f9feabcca01c';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -267,8 +160,18 @@ module.exports = {
   clean, slugSlug, hyphenSlug, qualityOf, unescapeHtml, uniq, resolveEmbed, streamsFromEmbeds,
 };
 
-};
-factories["cdn_resolvers.js"] = function(require,module,exports) {
+      })(module, module.exports);
+      cached = module;
+    }
+    return cached.exports;
+  };
+})();
+const loadLocal1 = (() => {
+  let cached;
+  return () => {
+    if (!cached) {
+      const module = { exports: {} };
+      ((module, exports) => {
 /**
  * Embed resolvers for uqload, goodstream, vimeos, voe, streamwish, vidhide, dood, ok.ru.
  *
@@ -807,9 +710,116 @@ module.exports = {
   decodeEmbedShortener, resolvePrimeload, resolveGenericPage, base64Decode,
 };
 
-};
-const edges = {"megadedeoficial.js": {"./provider_helpers.js": "provider_helpers.js"}, "provider_helpers.js": {"./cdn_resolvers.js": "cdn_resolvers.js"}, "cdn_resolvers.js": {}};
-const cache = Object.create(null);
-function load(id) { if (cache[id]) return cache[id].exports; const m = {exports:{}}; cache[id]=m; factories[id](function(name){return Object.prototype.hasOwnProperty.call(edges[id],name)?load(edges[id][name]):nativeRequire(name);},m,m.exports); return m.exports; }
-outerModule.exports = load("megadedeoficial.js");
-})(typeof require === "function" ? require : function(n){throw new Error("Module unavailable: "+n);}, module);
+      })(module, module.exports);
+      cached = module;
+    }
+    return cached.exports;
+  };
+})();
+/**
+ * MegaDedeOficial — megadede.mobi.
+ *
+ * Verified live 2026-11-10:
+ *   GET /vidurl/<imdb>/                (movie)
+ *   GET /vidurl/<imdb>-<S>x<EE>/       (episode, two-digit episode)
+ *   -> page contains POW_CHALLENGE, POW_DIFFICULTY, POW_SALT and
+ *      `const dataLink = [...]` with AES-CBC encrypted embed links.
+ *   PoW: sha256(challenge+nonce) hex starts with `difficulty` zeros;
+ *        key = sha256(challenge+nonce+salt), iv = first 16 bytes of link.
+ *   resolve the decrypted embeds with cdn_resolvers.
+ */
+const H = loadLocal0();
+const CryptoJS = require('crypto-js');
+
+const HOST = 'https://megadede.mobi';
+const DEBUG = false;
+function log() { if (DEBUG) console.log.apply(console, ['[MegaDede]'].concat([].slice.call(arguments))); }
+
+const LANG = { LAT: 'Latino', ESP: 'Castellano', CAST: 'Castellano', SUB: 'Subtitulado', VOSE: 'Subtitulado' };
+
+async function imdbId(id, type) {
+  if (String(id).indexOf('tt') === 0) return String(id);
+  const data = await H.fetchJson(`https://api.themoviedb.org/3/${type}/${id}/external_ids?api_key=${H.TMDB_KEY}`, null, 8000);
+  return data && data.imdb_id ? data.imdb_id : null;
+}
+
+function solvePow(challenge, difficulty, salt) {
+  const prefix = new Array(difficulty + 1).join('0');
+  let nonce = 0;
+  for (;;) {
+    const hash = CryptoJS.SHA256(challenge + nonce).toString(CryptoJS.enc.Hex);
+    if (hash.indexOf(prefix) === 0) {
+      return { nonce: nonce, key: CryptoJS.SHA256(challenge + nonce + salt) };
+    }
+    nonce += 1;
+    if (nonce > 20000000) return null;
+  }
+}
+
+function aesDecrypt(encLink, key) {
+  try {
+    const raw = CryptoJS.enc.Base64.parse(encLink);
+    const iv = CryptoJS.lib.WordArray.create(raw.words.slice(0, 4), 16);
+    const ciphertext = CryptoJS.lib.WordArray.create(raw.words.slice(4), raw.sigBytes - 16);
+    const decrypted = CryptoJS.AES.decrypt({ ciphertext: ciphertext }, key, {
+      iv: iv,
+      mode: CryptoJS.mode.CBC,
+      padding: CryptoJS.pad.Pkcs7,
+    });
+    const text = decrypted.toString(CryptoJS.enc.Utf8);
+    return /^https?:\/\//i.test(text) ? text : null;
+  } catch (e) { return null; }
+}
+
+async function getStreams(id, type, season, episode) {
+  if (!id || !type) return [];
+  const imdb = await imdbId(id, type);
+  if (!imdb) return log('no imdb id'), [];
+
+  let path = `/vidurl/${imdb}/`;
+  if (type === 'tv') {
+    const ep = String(parseInt(episode, 10) || 1).padStart(2, '0');
+    path = `/vidurl/${imdb}-${parseInt(season, 10) || 1}x${ep}/`;
+  }
+  const page = await H.fetchText(HOST + path, { Referer: HOST + '/' }, 15000);
+  if (page.status !== 200) return log('page', page.status), [];
+
+  const challenge = (page.text.match(/POW_CHALLENGE\s*=\s*['"]([^'"]+)['"]/) || [])[1];
+  const difficulty = parseInt((page.text.match(/POW_DIFFICULTY\s*=\s*(\d+)/) || [])[1], 10);
+  const salt = (page.text.match(/POW_SALT\s*=\s*['"]([^'"]+)['"]/) || [])[1];
+  const dataLinkRaw = (page.text.match(/(?:const|let)\s+dataLink\s*=\s*(\[[\s\S]*?\]);/) || [])[1];
+  if (!challenge || !difficulty || !salt || !dataLinkRaw) return log('no pow payload'), [];
+
+  const solution = solvePow(challenge, difficulty, salt);
+  if (!solution) return [];
+  let dataLink = [];
+  try { dataLink = JSON.parse(dataLinkRaw); } catch (e) { return []; }
+
+  const streams = [];
+  const seen = new Set();
+  for (const item of dataLink) {
+    const lang = LANG[String(item.video_language || '').toUpperCase()] || 'Latino';
+    for (const embed of item.sortedEmbeds || []) {
+      if (embed.type && embed.type !== 'video') continue;
+      if (!embed.link) continue;
+      const url = aesDecrypt(embed.link, solution.key);
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      const resolved = await H.resolveEmbed(url);
+      if (!resolved || !resolved.url) continue;
+      const quality = resolved.quality || H.qualityOf(resolved.url);
+      streams.push({
+        name: 'MegaDedeOficial',
+        title: `${quality} · ${lang} · ${embed.servername || resolved.server || 'Online'}`,
+        url: resolved.url,
+        quality: quality,
+        headers: resolved.headers || {},
+      });
+      if (streams.length >= 8) break;
+    }
+  }
+  log(streams.length, 'sources for', path);
+  return streams;
+}
+
+module.exports = { getStreams };

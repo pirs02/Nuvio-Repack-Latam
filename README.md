@@ -1,23 +1,24 @@
 # Nuvio LATAM Repack
 
+Nuvio LATAM Repack reúne 74 proveedores en un solo plugin. Cada catálogo tiene una única entrada para evitar búsquedas duplicadas. Si hay dominios de respaldo configurados, el scraper los consulta cuando el principal falla o no devuelve enlaces.
+
 ## Instalar en Nuvio
 
-Configuración → Contenido y descubrimiento → Plugins → agregar esta URL:
+En una edición de Nuvio que incluya **Plugins**, abre **Configuración → Contenido y descubrimiento → Plugins** y agrega la URL del manifiesto del repositorio.
 
 ```
 https://raw.githubusercontent.com/pirs02/Nuvio-Repack-Latam/main/manifest.json
 ```
 
-## Diferencia entre plugins y addons (complementos)
+La URL instala la versión publicada en la rama `main`. Si alojas una copia, usa la URL pública de su propio `manifest.json` y conserva la carpeta `providers/` junto al manifiesto.
 
-Aunque ambos permiten integrar proveedores de contenido en Nuvio, la principal diferencia está en dónde se realizan las búsquedas y cómo se gestionan los resultados.
+## Qué incluye
 
-- **Addon (complemento):** las búsquedas se realizan desde un servidor externo. Este servidor almacena los resultados en caché para que las búsquedas posteriores sean más rápidas, evitando tener que repetir todo el proceso desde cero.
-- **Plugin:** las búsquedas se realizan directamente desde el dispositivo del usuario. No depende de un servidor externo que centralice las búsquedas, ya que es el propio dispositivo el que consulta a los proveedores de contenido.
+En la versión 0.2.1, las dependencias locales están integradas en los scripts que las usan.
 
-**En resumen:** el addon delega las búsquedas a un servidor y aprovecha su caché, mientras que el plugin realiza las búsquedas directamente desde tu dispositivo.
+Nuvio ejecuta los scripts del plugin en el dispositivo. Los addons atienden las búsquedas desde un servidor externo.
 
-Ambos pueden ofrecer acceso a los mismos proveedores, pero su funcionamiento y la forma en que gestionan las búsquedas son diferentes.
+La revisión local comprobó las rutas del manifiesto, la carga de los scripts y su respuesta ante errores de red simulados. La disponibilidad y la reproducción dependen de cada proveedor.
 
 ## Acerca del proyecto
 
@@ -44,10 +45,6 @@ Este repack ha sido posible gracias al trabajo de los siguientes proyectos:
 | Nuvio Plugin ES | [rualesjer-netizen/Nuvio-plugin-es](https://github.com/rualesjer-netizen/Nuvio-plugin-es) |
 | Nuvio Providers Latino | [Nahiro18/Nuvio](https://github.com/Nahiro18/Nuvio) |
 
-También agradezco a todos los desarrolladores y colaboradores de los proyectos en los que se basan estos repositorios.
-
-Si has llegado aquí por casualidad, te invito a visitar los repositorios originales, apoyar a sus desarrolladores y reconocer el trabajo que realizan para mantener sus proyectos actualizados.
-
 ## Aviso
 
 Este es un proyecto personal, experimental y no oficial. No está afiliado a Nuvio ni a los desarrolladores de los plugins originales.
@@ -56,8 +53,8 @@ No se garantiza el funcionamiento, mantenimiento o disponibilidad de los proveed
 
 El código conserva los derechos de autor de sus respectivos creadores y está sujeto a las licencias y condiciones de cada proyecto original.
 
-## Agradecimiento especial
+## Derechos de autor y solicitudes de retirada (DMCA)
 
-Gracias a todos los desarrolladores que dedican su tiempo, esfuerzo y conocimientos a crear, mantener y compartir estos proyectos con la comunidad.
+Este repositorio contiene código y documentación del plugin. Sus responsables no alojan, almacenan, transmiten ni distribuyen los contenidos audiovisuales que puedan aparecer en los resultados. Los scripts se ejecutan en el dispositivo del usuario y consultan sitios de terceros.
 
-**Sin su trabajo, esta recopilación no sería posible.**
+La publicación, el alojamiento y la disponibilidad del material dependen de los operadores de los sitios que lo ofrecen. Si eres titular de derechos o actúas en su nombre, dirige las solicitudes de retirada del material al sitio que lo aloja, con las URLs concretas que deseas reportar.
