@@ -1,6 +1,8 @@
 # Nuvio LATAM Repack
 
-Nuvio LATAM Repack reúne 74 proveedores en un solo plugin. Cada catálogo tiene una única entrada para evitar búsquedas duplicadas. Si hay dominios de respaldo configurados, el scraper los consulta cuando el principal falla o no devuelve enlaces.
+El único propósito de este repack es reunir en un solo plugin la mayor cantidad posible de fuentes para Nuvio y eliminar duplicados. **Todo el crédito por los proveedores corresponde a sus autores y colaboradores originales.** Consulta los [seis proyectos de origen](#créditos-y-agradecimientos) y el [detalle de las integraciones](ATTRIBUTIONS.md).
+
+La versión 0.3.0 incluye 82 proveedores. Cada catálogo tiene una única entrada para evitar búsquedas duplicadas. Si hay dominios de respaldo configurados, el scraper los consulta cuando el principal falla o no devuelve enlaces.
 
 ## Instalar en Nuvio
 
@@ -14,7 +16,11 @@ La URL instala la versión publicada en la rama `main`. Si alojas una copia, usa
 
 ## Qué incluye
 
-En la versión 0.2.1, las dependencias locales están integradas en los scripts que las usan.
+- Se incorporaron Xuper, DoramasMP4, DramaChino, OneTouchTV, Pandrama y TioDonghua.
+- HentaiJk y HentaiLA ofrecen contenido para adultos y figuran desactivados por defecto en el manifiesto.
+- DoramasFlix incorpora el respaldo `doramasflix.io`. Cuevana ya incluye el dominio de Cuevana3.
+
+Las dependencias locales están integradas en los scripts que las usan.
 
 Nuvio ejecuta los scripts del plugin en el dispositivo. Los addons atienden las búsquedas desde un servidor externo.
 
@@ -22,13 +28,7 @@ La revisión local comprobó las rutas del manifiesto, la carga de los scripts y
 
 ## Acerca del proyecto
 
-Este repositorio es únicamente una recopilación (repack) de diferentes plugins y proveedores existentes para Nuvio, creada para uso personal y con fines de pruebas.
-
-Su objetivo es reunir diferentes proveedores en un único plugin, reducir las fuentes duplicadas y facilitar su administración.
-
-**No soy el desarrollador original de los proveedores incluidos.** Mi contribución se limita a la recopilación, organización y consolidación del código existente.
-
-Este proyecto no tiene fines comerciales ni pretende sustituir a los proyectos originales. 
+Esta recopilación es de uso personal y experimental. Mi contribución consiste en seleccionar, organizar e integrar los proveedores y sus dominios de respaldo. El proyecto no tiene fines comerciales ni pretende sustituir a los proyectos originales.
 
 ## Créditos y agradecimientos
 

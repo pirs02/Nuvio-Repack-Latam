@@ -1,6 +1,6 @@
 {
   "name": "Nuvio Latam Repack",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "scrapers": [
     {
       "id": "4khdhub",
@@ -247,7 +247,7 @@
       "id": "cinemitas",
       "name": "Cinemitas",
       "description": "Películas y series desde Cinemitas. Multi-resolución.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "latinokodi",
       "supportedTypes": [
         "movie",
@@ -262,8 +262,8 @@
     {
       "id": "cuevana",
       "name": "Cuevana",
-      "description": "Cuevana, Un Buen Dato y dominios alternativos.",
-      "version": "1.0.2",
+      "description": "Cuevana, Un Buen Dato y dominios alternativos, incluido cuevana3n.pro.",
+      "version": "1.0.3",
       "author": "TicoLibre",
       "supportedTypes": [
         "movie",
@@ -358,13 +358,29 @@
       "id": "doramasflix",
       "name": "DoramasFlix",
       "description": "Streams en Español desde doramasflix.co",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "TicoLibre",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/doramasflix.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "doramasmp4",
+      "name": "DoramasMP4",
+      "description": "Doramas en español desde DoramasMP4. Varios reproductores por episodio (Primeload, VOE, VidHide, Streamwish...): todos se intentan resolver.",
+      "version": "2.9.1",
+      "author": "KennethJYS",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/doramasmp4.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -380,6 +396,22 @@
         "tv"
       ],
       "filename": "providers/doramasyt.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "dramachino",
+      "name": "DramaChino",
+      "description": "Dramas chinos en español desde DramaChino (Dooplay). Servidores VOE, OkRu, Byse y mas por episodio, priorizando subtitulado.",
+      "version": "2.9.1",
+      "author": "KennethJYS",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/dramachino.js",
       "enabled": true,
       "contentLanguage": [
         "es"
@@ -437,7 +469,7 @@
       "id": "gnulahd",
       "name": "GnulaHD",
       "description": "Cine y series en HD desde GnulaHD. Latino, Castellano y Subtitulado (UFOLoad y servidores extra).",
-      "version": "2.1.0",
+      "version": "2.9.1",
       "author": "KennethJYS",
       "supportedTypes": [
         "movie",
@@ -453,7 +485,7 @@
       "id": "hackstore",
       "name": "HackStore",
       "description": "Streams en Latino desde HackStore.",
-      "version": "3.7.10",
+      "version": "3.7.11",
       "author": "Doyrd",
       "supportedTypes": [
         "movie",
@@ -509,6 +541,38 @@
       ],
       "filename": "providers/henaojara.js",
       "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "hentaijk",
+      "name": "HentaiJk",
+      "description": "Fuente adulta desde HentaiJk. Mismos servidores que JkAnime (VOE, Mp4upload...).",
+      "version": "2.9.1",
+      "author": "KennethJYS",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hentaijk.js",
+      "enabled": false,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "hentaila",
+      "name": "HentaiLA",
+      "description": "Hentai en español desde HentaiLA (VIP/dotaborito, VOE, YourUpload, MP4Upload, VidHide y más con el pack universal).",
+      "version": "2.9.1",
+      "author": "KennethJYS",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hentaila.js",
+      "enabled": false,
       "contentLanguage": [
         "es"
       ]
@@ -628,7 +692,7 @@
       "id": "megadedeoficial",
       "name": "MegaDedeOficial",
       "description": "Películas y series con player PoW/AES",
-      "version": "2.0.1",
+      "version": "2.0.2",
       "author": "custom-latino",
       "supportedTypes": [
         "movie",
@@ -701,6 +765,38 @@
       ]
     },
     {
+      "id": "onetouchtv",
+      "name": "OneTouchTV",
+      "description": "Dramas y peliculas asiaticas subtituladas en espanol desde OneTouchTV (API propia). HLS/DASH directos con pista Espanola en VTT adjunta.",
+      "version": "2.9.1",
+      "author": "KennethJYS",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/onetouchtv.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "pandrama",
+      "name": "Pandrama",
+      "description": "Doramas, series y anime en español desde Pandrama. Servidores VOE, Vidmoly, Vidara, OkRu y Abyssplayer por episodio.",
+      "version": "2.9.1",
+      "author": "KennethJYS",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/pandrama.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
       "id": "peliculasflix",
       "name": "PeliculasFlix",
       "description": "Streams en Español desde pelisflixhd.blog",
@@ -719,7 +815,7 @@
       "id": "pelis182",
       "name": "Pelis182",
       "description": "Gran catálogo de películas y series en Latino/Español desde Pelis182.net.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "latinokodi",
       "supportedTypes": [
         "movie",
@@ -831,7 +927,7 @@
       "id": "pelisplus",
       "name": "Pelisplus",
       "description": "Streams en Español desde pelisplushd.bz",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "TicoLibre",
       "supportedTypes": [
         "movie",
@@ -893,7 +989,7 @@
       "id": "retrotve",
       "name": "RetroTve",
       "description": "Películas y series retro vía treembed",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "latinokodi",
       "supportedTypes": [
         "movie",
@@ -1005,6 +1101,22 @@
       ]
     },
     {
+      "id": "tiodonghua",
+      "name": "TioDonghua",
+      "description": "Donghuas en HD subtitulados desde TioDonghua. Servidores Vidara, VOE, VidHide, Byse y más.",
+      "version": "2.9.1",
+      "author": "KennethJYS",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/tiodonghua.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
       "id": "tioplus",
       "name": "TioPlus",
       "description": "Peliculas y series en Latino desde TioPlus.",
@@ -1071,7 +1183,7 @@
       "id": "verpelis",
       "name": "VerPelis",
       "description": "Películas y series actuales en español latino e inglés de verpelis.gratis.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "latinokodi",
       "supportedTypes": [
         "movie",
@@ -1168,7 +1280,7 @@
       "id": "xupalace",
       "name": "Xupalace",
       "description": "Streams en Latino desde Xupalace. Resuelve hosts conocidos y desconocidos (StreamWish, VOE, VidHide, Filemoon, DoodStream...).",
-      "version": "2.1.1",
+      "version": "2.9.1",
       "author": "KennethJYS",
       "supportedTypes": [
         "movie",
@@ -1178,6 +1290,27 @@
       "enabled": true,
       "contentLanguage": [
         "es"
+      ]
+    },
+    {
+      "id": "xuper",
+      "name": "Xuper",
+      "description": "Películas y series en español latino vía Xuper",
+      "version": "1.0.0",
+      "author": "latinokodi",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/xuper.js",
+      "enabled": true,
+      "contentLanguage": [
+        "es"
+      ],
+      "formats": [
+        "m3u8",
+        "mp4",
+        "ts"
       ]
     }
   ]

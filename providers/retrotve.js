@@ -1,177 +1,13 @@
-const loadLocal0 = (() => {
-  let cached;
-  return () => {
-    if (!cached) {
-      const module = { exports: {} };
-      ((module, exports) => {
-/**
- * provider_helpers.js — shared helpers for the latinuvio providers added in
- * 2026-11 (VitaminagG, RetroTve, SeriesGato, HomeCine, Cuevana).
- *
- * Self-contained: global fetch + the sibling cdn_resolvers.js module.
- */
-const cdn = loadLocal1();
-
-const TMDB_KEY = '439c478a771f35c05022f9feabcca01c';
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-const STEALTH = {
-  'User-Agent': UA,
-  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-  'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8',
-  'Connection': 'keep-alive',
-  'Upgrade-Insecure-Requests': '1',
-};
-
-function timeoutSignal(ms) {
-  try {
-    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
-  } catch (e) {}
-  try {
-    if (typeof AbortController === 'function' && typeof setTimeout === 'function') return new AbortController().signal;
-  } catch (e) {}
-  return undefined;
-}
-
-async function fetchText(url, headers, timeout) {
-  try {
-    const res = await fetch(url, {
-      headers: Object.assign({}, STEALTH, headers || {}),
-      redirect: 'follow',
-      signal: timeoutSignal(timeout || 15000),
-    });
-    const text = await res.text();
-    return { status: res.status, text: text, url: res.url };
-  } catch (err) {
-    return { status: 0, text: '', error: String((err && err.message) || err) };
+// --- local helper modules inlined (Nuvio QuickJS only resolves cheerio / crypto-js) ---
+var __localModule = (function () {
+  var __defs = {};
+  function __localModule(name) { return __defs[name]; }
+  function __define(name, factory) {
+    var mod = { exports: {} };
+    factory(mod, mod.exports);
+    __defs[name] = mod.exports;
   }
-}
-
-async function fetchJson(url, headers, timeout) {
-  const res = await fetchText(url, Object.assign({ 'Accept': 'application/json' }, headers || {}), timeout);
-  try { return JSON.parse(res.text); } catch (e) { return null; }
-}
-
-async function tmdbInfo(type, id) {
-  const titles = [];
-  let year = '';
-  for (const lang of ['es-MX', 'es-ES', 'en-US']) {
-    const data = await fetchJson(`https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_KEY}&language=${lang}`, null, 8000);
-    if (!data) continue;
-    for (const key of ['title', 'name', 'original_title', 'original_name']) {
-      const value = data[key];
-      if (value && titles.indexOf(value) === -1) titles.push(value);
-    }
-    if (!year) year = String(data.release_date || data.first_air_date || '').slice(0, 4);
-  }
-  return titles.length ? { titles: titles, year: year, raw: null } : null;
-}
-
-function clean(text) {
-  return String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
-function slugSlug(text) {
-  return String(text || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
-}
-
-function hyphenSlug(text) {
-  return slugSlug(text).replace(/\s+/g, '-');
-}
-
-function qualityOf(url) {
-  const u = String(url || '').toLowerCase();
-  if (u.indexOf('2160') >= 0 || u.indexOf('4k') >= 0) return '4K';
-  if (u.indexOf('1080') >= 0) return '1080p';
-  if (u.indexOf('720') >= 0) return '720p';
-  if (u.indexOf('480') >= 0) return '480p';
-  if (u.indexOf('360') >= 0) return '360p';
-  return 'HD';
-}
-
-function unescapeHtml(text) {
-  return String(text || '')
-    .replace(/&#0?38;/g, '&')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/\\u0026/gi, '&')
-    .replace(/\\\//g, '/');
-}
-
-function uniq(list) {
-  const seen = new Set();
-  const out = [];
-  for (const item of list || []) {
-    if (!item || seen.has(item)) continue;
-    seen.add(item);
-    out.push(item);
-  }
-  return out;
-}
-
-/** Try every suitable cdn_resolver for an embed URL; returns a stream or null. */
-async function resolveEmbed(embedUrl) {
-  const url = String(embedUrl || '');
-  if (!/^https?:\/\//i.test(url)) return null;
-  const tries = [];
-  if (/(voe\.sx|voe\.)/i.test(url)) tries.push(cdn.resolveVoe);
-  if (/(streamwish|strwish|hlswish|awish|wishfast|embedwish|hanerix)/i.test(url)) tries.push(cdn.resolveStreamWish);
-  if (/(vidhide|minochinos|dintezuvio|morencius|movearnpre|luluvdo)/i.test(url)) tries.push(cdn.resolveVidHide);
-  if (/(ok\.ru|odnoklassniki)/i.test(url)) tries.push(cdn.resolveOkru);
-  if (/fastream/i.test(url)) tries.push(cdn.resolveFastream);
-  if (/(doodstream|dood\.|ds2play)/i.test(url)) tries.push(cdn.resolveDood);
-  if (/uqload/i.test(url)) tries.push(cdn.resolveUqload);
-  if (/(vimeos|vms\.sh)/i.test(url)) tries.push(cdn.resolveVimeos);
-  if (/goodstream/i.test(url)) tries.push(cdn.resolveGoodstream);
-  if (/bysezoxexe/i.test(url)) tries.push(cdn.resolveBysezoxexe);
-  tries.push(cdn.resolvePrimeload, cdn.resolveGenericPage, cdn.resolveEmbed);
-  for (const fn of tries) {
-    if (typeof fn !== 'function') continue;
-    try {
-      const result = await fn(url);
-      if (result && result.url) return result;
-    } catch (e) {}
-  }
-  return null;
-}
-
-/** Build Nuvio stream objects from a list of embed URLs. */
-async function streamsFromEmbeds(providerName, embeds, language) {
-  const streams = [];
-  for (const embed of uniq(embeds).slice(0, 8)) {
-    const resolved = await resolveEmbed(embed);
-    if (!resolved || !resolved.url) continue;
-    const server = resolved.server || String(embed).split('/')[2] || 'Online';
-    const quality = resolved.quality || qualityOf(resolved.url);
-    const label = language ? ` · ${language}` : '';
-    streams.push({
-      name: providerName,
-      title: `${quality}${label} · ${server}`,
-      url: resolved.url,
-      quality: quality,
-      headers: resolved.headers || {},
-    });
-  }
-  return streams;
-}
-
-module.exports = {
-  TMDB_KEY, UA, STEALTH, timeoutSignal, fetchText, fetchJson, tmdbInfo,
-  clean, slugSlug, hyphenSlug, qualityOf, unescapeHtml, uniq, resolveEmbed, streamsFromEmbeds,
-};
-
-      })(module, module.exports);
-      cached = module;
-    }
-    return cached.exports;
-  };
-})();
-const loadLocal1 = (() => {
-  let cached;
-  return () => {
-    if (!cached) {
-      const module = { exports: {} };
-      ((module, exports) => {
+  __define("cdn_resolvers.js", function (module, exports) {
 /**
  * Embed resolvers for uqload, goodstream, vimeos, voe, streamwish, vidhide, dood, ok.ru.
  *
@@ -204,12 +40,129 @@ function timeoutSignal(ms) {
   return undefined;
 }
 
+// ── Anubis proof-of-work gate ───────────────────────────────────────────────
+// Some sites sit behind the Anubis anti-bot proxy: the first request answers
+// an HTML challenge page carrying `<script id="anubis_challenge">` JSON.
+// Solve the small SHA-256 proof of work, POST the answer to the pass-challenge
+// endpoint, keep the cookie it sets and retry the page once.
+
+function sha256Hex(input) {
+  const s = String(input);
+  const bytes = [];
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charCodeAt(i);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      const c2 = s.charCodeAt(++i);
+      const cp = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
+      bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+    } else bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  const len = bytes.length;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  const bits = len * 8;
+  const hi = Math.floor(bits / 0x100000000), lo = bits >>> 0;
+  bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255,
+    (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a,
+    h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Array(64);
+  for (let off = 0; off < bytes.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+    h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map((v) => ((v >>> 0).toString(16) + '00000000').slice(0, 8)).join('');
+}
+
+function anubisChallenge(html) {
+  const m = /<script[^>]*id=["']anubis_challenge["'][^>]*>([\s\S]*?)<\/script>/i.exec(String(html || ''));
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[1]);
+    const c = j && j.challenge, r = j && j.rules;
+    if (!c || typeof c.randomData !== 'string' || typeof c.id !== 'string' || !r) return null;
+    const difficulty = Number(r.difficulty);
+    if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 6) return null;
+    return { data: c.randomData, id: c.id, difficulty: difficulty };
+  } catch (e) { return null; }
+}
+
+function solveAnubis(ch) {
+  const zeros = new Array(ch.difficulty + 1).join('0');
+  for (let nonce = 0; nonce < 2000000; nonce++) {
+    const hash = sha256Hex(ch.data + nonce);
+    if (hash.indexOf(zeros) === 0) return { hash: hash, nonce: nonce };
+  }
+  return null;
+}
+
+/** Solve the challenge and retry the page with the cookie it hands out. */
+async function passAnubis(url, html, referer, baseHeaders) {
+  try {
+    const ch = anubisChallenge(html);
+    if (!ch) return null;
+    const sol = solveAnubis(ch);
+    if (!sol) return null;
+    const origin = (url.match(/^https?:\/\/[^/]+/) || [''])[0];
+    const started = Date.now();
+    const pass = origin + '/.within.website/x/cmd/anubis/api/pass-challenge?id=' + encodeURIComponent(ch.id)
+      + '&response=' + sol.hash + '&nonce=' + sol.nonce + '&redir=' + encodeURIComponent(url)
+      + '&elapsedTime=' + Math.max(1000, Date.now() - started);
+    const pr = await fetch(pass, { headers: baseHeaders, redirect: 'manual', signal: timeoutSignal(12000) });
+    let cookies = [];
+    try { if (typeof pr.headers.getSetCookie === 'function') cookies = pr.headers.getSetCookie() || []; } catch (e) {}
+    if (!cookies.length) { try { const sc = pr.headers.get('set-cookie'); if (sc) cookies = [sc]; } catch (e) {} }
+    try { await pr.text(); } catch (e) {}
+    const cookieHeader = cookies.map((c) => String(c).split(';')[0]).filter(Boolean).join('; ');
+    if (!cookieHeader) return null;
+    const h2 = Object.assign({}, baseHeaders, { Cookie: cookieHeader });
+    const r2 = await fetch(url, { headers: h2, redirect: 'follow', signal: timeoutSignal(12000) });
+    if (!r2.ok) return null;
+    return await r2.text();
+  } catch (e) { return null; }
+}
+
 /** Fetch a page, return its text or null on failure. Global fetch + optional referer. */
 async function fetchPage(url, referer = '') {
+  const baseHeaders = referer ? { ...HEADERS, 'Referer': referer } : HEADERS;
   try {
-    const r = await fetch(url, { headers: referer ? { ...HEADERS, 'Referer': referer } : HEADERS, redirect: 'follow', signal: timeoutSignal(12000) });
+    const r = await fetch(url, { headers: baseHeaders, redirect: 'follow', signal: timeoutSignal(12000) });
     if (!r.ok) return null;
-    return await r.text();
+    let text = await r.text();
+    if (text && text.indexOf('anubis_challenge') !== -1) {
+      const passed = await passAnubis(url, text, referer, baseHeaders);
+      if (passed) text = passed;
+    }
+    return text;
   } catch (e) { return null; }
 }
 
@@ -322,13 +275,152 @@ async function resolveGoodstream(embedUrl) {
   return m3 ? { url: m3, server: 'GoodStream', quality: '1080p', headers: { 'Referer': 'https://goodstream.one/', 'User-Agent': UA } } : null;
 }
 
-async function resolveVimeos(embedUrl) {
-  const html = await fetchPage(embedUrl);
+// ── Vimeos (2026-12) ────────────────────────────────────────────────────────
+// The embed is gated: GET returns a "pg_challenge" form (op/file_code/pg_*)
+// that the browser POSTs back; the resulting player page carries a playback
+// grant. The master playlist and every variant/segment 403s unless the grant
+// credential is sent as `X-XVS-Playback`. Two grant shapes exist:
+//   window.xvsPlayback = XVSPlaybackGuard.create({ url, credential })
+//   CONFIG.pgRuntimeGrant = { credential, url }        (the ?cf= pages)
+// A Referer of vimeos.net on the gate GET makes the POST answer an empty
+// 900-byte page, so the gate is fetched WITHOUT one.
+function readJsonObjectAt(text, start) {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') { depth--; if (depth === 0) return text.slice(start, i + 1); }
+  }
+  return null;
+}
+
+function vimeosFindGrant(html) {
   if (!html) return null;
-  const pm = html.match(/eval\s*\(\s*function\s*\(p,a,c,k,e,[dr]\)[\s\S]*?\.split\('\|'\)[^)]*\)\)/);
-  if (pm) { const up = unpackEval(pm[0]); if (up) { const url = extractM3u8(up); if (url) return { url, server: 'Vimeos', quality: '1080p', headers: { 'Referer': 'https://vimeos.net/', 'Origin': 'https://vimeos.net', 'User-Agent': UA } }; } }
-  const m3 = extractM3u8(html);
-  return m3 ? { url: m3, server: 'Vimeos', quality: '1080p', headers: { 'Referer': 'https://vimeos.net/', 'User-Agent': UA } } : null;
+  const tryObj = (raw) => {
+    if (!raw) return null;
+    try {
+      const g = JSON.parse(raw);
+      if (g && g.credential && g.url) return { credential: String(g.credential), url: String(g.url).replace(/\\\//g, '/') };
+    } catch (e) {}
+    return null;
+  };
+  let gi = html.indexOf('XVSPlaybackGuard.create(');
+  if (gi !== -1) {
+    const bs = html.indexOf('{', gi);
+    if (bs !== -1) { const got = tryObj(readJsonObjectAt(html, bs)); if (got) return got; }
+  }
+  const pi = html.indexOf('pgRuntimeGrant');
+  if (pi !== -1) {
+    const bs = html.indexOf('{', pi);
+    if (bs !== -1) { const got = tryObj(readJsonObjectAt(html, bs)); if (got) return got; }
+  }
+  const cm = html.match(/"credential"\s*:\s*"([0-9a-f]{64})"/i);
+  if (cm) { const um = html.match(/"url"\s*:\s*"([^"]+\.m3u8[^"]*)"/i); if (um) return { credential: cm[1], url: um[1].replace(/\\\//g, '/') }; }
+  return null;
+}
+
+async function vimeosGateFetch(embedUrl, referer) {
+  const doGet = async (ref) => {
+    try {
+      const h = ref ? Object.assign({}, HEADERS, { 'Referer': ref }) : HEADERS;
+      const r = await fetch(embedUrl, { headers: h, redirect: 'follow', signal: timeoutSignal(12000) });
+      return r.ok ? await r.text() : null;
+    } catch (e) { return null; }
+  };
+  let html = await doGet(referer && !/vimeos\./i.test(referer) ? referer : '');
+  if (!html) return null;
+  for (let round = 0; round < 3; round++) {
+    if (html.indexOf('pg_challenge') === -1 && html.indexOf('pg_credential') === -1) break;
+    const inputs = {}; const inRe = /<input[^>]*type=["']hidden["'][^>]*>/gi; let im;
+    while ((im = inRe.exec(html))) {
+      const n = (im[0].match(/name=["']([^"']+)["']/i) || [])[1];
+      const v = (im[0].match(/value=["']([^"']*)["']/i) || [])[1] || '';
+      if (n) inputs[n] = v;
+    }
+    if (!inputs.pg_challenge && !inputs.pg_credential) break;
+    const action = (html.match(/<form[^>]*action=["']([^"']+)["']/i) || [])[1] || embedUrl;
+    let postUrl = action;
+    if (!/^https?:/i.test(action)) {
+      const origin = (embedUrl.match(/^(https?:\/\/[^/]+)/i) || [])[1] || 'https://vimeos.net';
+      postUrl = origin + (action.charAt(0) === '/' ? action : '/' + action);
+    }
+    const body = Object.keys(inputs).map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(inputs[k])).join('&');
+    try {
+      const r = await fetch(postUrl, {
+        method: 'POST',
+        headers: Object.assign({}, HEADERS, {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Origin': 'https://vimeos.net',
+          'Referer': embedUrl,
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        }),
+        body: body, redirect: 'follow', signal: timeoutSignal(15000),
+      });
+      if (!r.ok) break;
+      const next = await r.text();
+      if (!next || next === html) break;
+      html = next;
+    } catch (e) { break; }
+  }
+  return html;
+}
+
+async function resolveVimeos(embedUrl, referer) {
+  try {
+    let html = await vimeosGateFetch(embedUrl, referer);
+    if (!html) return null;
+
+    const grant = vimeosFindGrant(html);
+    let url = grant && grant.url ? grant.url : null;
+    let credential = grant && grant.credential ? grant.credential : null;
+
+    // Older cf-token payload: window.VIDAPI_CF_STREAM_RESPONSE.data.stream_urls[]
+    // (its playback credential now comes from the pgRuntimeGrant parsed above).
+    if (!url) {
+      const vi = html.indexOf('VIDAPI_CF_STREAM_RESPONSE');
+      if (vi !== -1) {
+        const bs = html.indexOf('{', vi);
+        const raw = bs !== -1 ? readJsonObjectAt(html, bs) : null;
+        if (raw) {
+          try { const o = JSON.parse(raw); const list = (o && o.data && o.data.stream_urls) || []; if (list.length && /^https?:/i.test(list[0])) { url = list[0]; if (!credential) credential = null; } } catch (e) {}
+        }
+      }
+    }
+
+    if (!url) {
+      const pm = html.match(/eval\s*\(\s*function\s*\(p,a,c,k,e,[dr]\)[\s\S]*?\.split\('\|'\)[^)]*\)\)/);
+      if (pm) { const up = unpackEval(pm[0]); if (up) url = extractM3u8(up); }
+    }
+    if (!url) url = extractM3u8(html);
+    if (!url) return null;
+
+    const headers = { 'User-Agent': UA, 'Referer': 'https://vimeos.net/' };
+    if (credential) headers['X-XVS-Playback'] = credential;
+
+    // Quality from the master playlist. No Range header here: with one,
+    // vimeos strips the access tokens from the segment URLs.
+    let quality = '1080p';
+    try {
+      const mr = await fetch(url, { headers: headers, redirect: 'follow', signal: timeoutSignal(8000) });
+      if (mr.ok) {
+        const mt = await mr.text();
+        if (mt.indexOf('#EXTM3U') !== -1) {
+          let best = 0, mm; const re = /RESOLUTION=\d+x(\d+)/gi;
+          while ((mm = re.exec(mt))) { const h = parseInt(mm[1], 10); if (h > best) best = h; }
+          if (best >= 2160) quality = '4K';
+          else if (best >= 1080) quality = '1080p';
+          else if (best >= 720) quality = '720p';
+          else if (best >= 480) quality = '480p';
+          else if (best >= 360) quality = '360p';
+          else if (best) quality = best + 'p';
+        }
+      }
+    } catch (e) {}
+
+    return { url: url, server: 'Vimeos', quality: quality, headers: headers };
+  } catch (e) { return null; }
 }
 
 async function resolveAudinifer(embedUrl) {
@@ -379,7 +471,7 @@ async function resolveVoe(embedUrl) {
 async function resolveStreamWish(embedUrl) {
   const rawId = ((embedUrl.match(/\/e\/([^/]+)/i) || [])[1] || embedUrl.split('/').pop() || '').replace(/\.html$/, '');
   const host = (embedUrl.match(/^(https?:\/\/[^/]+)/) || [])[1] || 'https://hlswish.com';
-  const mirrors = [host, 'https://streamwish.to', 'https://awish.pro', 'https://wishfast.top', 'https://hanerix.com'];
+  const mirrors = [host, 'https://streamwish.to', 'https://wishfast.top', 'https://hanerix.com'];
   for (const base of mirrors) {
     try {
       const mirror = `${base}/e/${rawId}`;
@@ -708,13 +800,404 @@ module.exports = {
   resolveVidara, resolveFastream, resolveVoe, resolveStreamWish, resolveVidHide, resolveDood, resolveOkru,
   resolveEmbed, validateStream, isPlayableMediaUrl, isKnownFakeDirectUrl, detectHlsQuality, fetchPage,
   decodeEmbedShortener, resolvePrimeload, resolveGenericPage, base64Decode,
+  sha256Hex, anubisChallenge, solveAnubis,
 };
 
-      })(module, module.exports);
-      cached = module;
+  });
+  __define("runtime.js", function (module, exports) {
+/**
+ * runtime.js — small shared runtime helpers for the latinuvio providers.
+ *
+ * QuickJS-safe: only Promise / setTimeout / fetch globals, no dependencies.
+ *
+ *   const rt = __localModule("runtime.js");
+ *   rt.isTvMediaType(type)                 // 'movie' vs anything tv-ish
+ *   await rt.fetchBatch(items, worker, {concurrency: 4, stopOnFirst: false})
+ *   const cache = rt.ttlCache({successTtl: 300000, failureTtl: 30000, maxSize: 200});
+ *   await cache.getOrLoad(key, loader)      // single-flight + TTL
+ *   rt.dedupeStreams(streams)               // url-normalized dedupe (keeps best)
+ *   rt.rankStreams(streams)                 // best quality first
+ *   rt.isTruncatedBody(html)                // cheap truncation sniff
+ *   await rt.withTimeout(promise, ms)       // resolves fallback on timeout
+ */
+
+const HAS_NATIVE_TIMERS = typeof setTimeout === 'function';
+
+function isTvMediaType(mediaType) {
+  const t = String(mediaType || '').toLowerCase();
+  return t !== 'movie';
+}
+
+function sleep(ms) {
+  const delay = Math.max(0, Number(ms) || 0);
+  if (HAS_NATIVE_TIMERS) {
+    return new Promise((resolve) => { setTimeout(resolve, delay); });
+  }
+  // QuickJS builds without timers: short microtask spin, capped.
+  const capped = Math.min(delay, 1500);
+  const end = Date.now() + capped;
+  return new Promise((resolve) => {
+    const spin = () => (Date.now() < end ? Promise.resolve().then(spin) : resolve());
+    spin();
+  });
+}
+
+/** Resolve `promise`, or `fallback` / throw after `ms`. Never leaks a timer. */
+function withTimeout(promise, ms, fallback) {
+  if (!HAS_NATIVE_TIMERS) {
+    return Promise.resolve(promise).catch((e) => { if (arguments.length >= 3) return fallback; throw e; });
+  }
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      if (fallback !== undefined) resolve(fallback);
+      else reject(new Error('timeout of ' + ms + 'ms exceeded'));
+    }, ms);
+    Promise.resolve(promise).then((value) => {
+      if (done) return;
+      done = true; clearTimeout(timer); resolve(value);
+    }, (err) => {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (fallback !== undefined) resolve(fallback);
+      else reject(err);
+    });
+  });
+}
+
+/**
+ * Bounded-concurrency map. `worker(item, index)` may return a value or throw.
+ * Result has one entry per input (null where the worker threw).
+ *   opts: {concurrency=4, stopOnFirst=false, staggerMs=0}
+ * With stopOnFirst the first truthy result ends the batch early; other
+ * workers still in flight settle but their results are dropped from the map.
+ */
+async function fetchBatch(items, worker, opts) {
+  const list = Array.isArray(items) ? items : [];
+  const o = opts || {};
+  const concurrency = Math.max(1, Math.min(Number(o.concurrency) || 4, list.length || 1));
+  const stopOnFirst = !!o.stopOnFirst;
+  const staggerMs = Math.max(0, Number(o.staggerMs) || 0);
+  const results = new Array(list.length).fill(null);
+  let next = 0;
+  let stopped = false;
+  let found = null;
+
+  async function run() {
+    while (!stopped) {
+      const i = next++;
+      if (i >= list.length) return;
+      if (staggerMs && i > 0) await sleep(staggerMs);
+      try {
+        const value = await worker(list[i], i);
+        results[i] = value === undefined ? null : value;
+        if (stopOnFirst && value) { stopped = true; found = value; return; }
+      } catch (e) {
+        results[i] = null;
+      }
     }
-    return cached.exports;
-  };
+  }
+
+  await Promise.all(Array.from({ length: concurrency }, run));
+  if (stopOnFirst && found) return found;
+  return results;
+}
+
+/**
+ * TTL cache with a size cap and single-flight getOrLoad.
+ *   successTtl: how long a successful value lives (ms)
+ *   failureTtl: how long a null/falsey failed lookup is remembered (ms)
+ */
+function ttlCache(opts) {
+  const o = opts || {};
+  const successTtl = Number(o.successTtl) || 300000;
+  const failureTtl = Number(o.failureTtl) || 30000;
+  const maxSize = Number(o.maxSize) || 200;
+  const store = new Map();
+  const inflight = new Map();
+
+  function get(key) {
+    const e = store.get(key);
+    if (!e) return undefined;
+    if (Date.now() > e.exp) { store.delete(key); return undefined; }
+    return e.value;
+  }
+  function set(key, value) {
+    const ok = value !== null && value !== undefined && value !== false;
+    if (store.size >= maxSize && !store.has(key)) {
+      const first = store.keys().next().value;
+      if (first !== undefined) store.delete(first);
+    }
+    store.set(key, { value: value, exp: Date.now() + (ok ? successTtl : failureTtl) });
+    return value;
+  }
+  async function getOrLoad(key, loader) {
+    const hit = get(key);
+    if (hit !== undefined) return hit;
+    if (inflight.has(key)) return inflight.get(key);
+    const p = Promise.resolve().then(loader).then((value) => { inflight.delete(key); set(key, value); return value; },
+      (err) => { inflight.delete(key); throw err; });
+    inflight.set(key, p);
+    return p;
+  }
+  return { get: get, set: set, getOrLoad: getOrLoad, has: (k) => get(k) !== undefined, clear: () => { store.clear(); inflight.clear(); } };
+}
+
+/** Normalize a stream URL for dedupe: lowercase host, drop hash, drop utm_*. */
+function normalizeStreamUrl(raw) {
+  let u = String(raw || '').trim();
+  if (!u) return '';
+  u = u.replace(/#.*$/, '');
+  u = u.replace(/([?&])utm_[^=&]+=[^&]*&?/gi, '$1').replace(/[?&]+$/, '');
+  // Do NOT alter the path: tokens there are case-sensitive.
+  const m = /^(https?:\/\/[^/]+)(.*)$/i.exec(u);
+  if (m) return m[1].toLowerCase() + m[2];
+  return u;
+}
+
+function qualityRank(stream) {
+  const q = String((stream && (stream.quality || stream.qualityLabel)) || '').toLowerCase();
+  if (q.indexOf('2160') >= 0 || q.indexOf('4k') >= 0) return 4;
+  if (q.indexOf('1080') >= 0) return 3;
+  if (q.indexOf('720') >= 0) return 2;
+  if (q.indexOf('480') >= 0 || q.indexOf('360') >= 0) return 1;
+  return 0;
+}
+
+/** Best quality first (stable for equal ranks). */
+function rankStreams(streams) {
+  return (streams || []).map((s, i) => ({ s: s, i: i }))
+    .sort((a, b) => (qualityRank(b.s) - qualityRank(a.s)) || (a.i - b.i))
+    .map((x) => x.s);
+}
+
+/**
+ * URL-normalized dedupe: keep the first stream of each URL, but if a later
+ * copy reports a better quality keep that one (same URL, better label).
+ * Marks duplicates with `alternatives` count when the same URL repeats.
+ */
+function dedupeStreams(streams) {
+  const seen = new Map();
+  const out = [];
+  for (const s of (streams || [])) {
+    if (!s || !s.url) continue;
+    const key = normalizeStreamUrl(s.url);
+    if (!key) continue;
+    if (seen.has(key)) {
+      const idx = seen.get(key);
+      out[idx].alternatives = (out[idx].alternatives || 0) + 1;
+      if (qualityRank(s) > qualityRank(out[idx])) {
+        out[idx] = { ...s, alternatives: out[idx].alternatives };
+      }
+      continue;
+    }
+    seen.set(key, out.length);
+    out.push(s);
+  }
+  return out;
+}
+
+/**
+ * Cheap truncation sniff: an HTML body that opens <html> / <body> but never
+ * closes it is usually a cut response. Plain text / JSON are left alone.
+ */
+function isTruncatedBody(text) {
+  const s = String(text || '');
+  if (!s) return true;
+  if (s.length < 512) return false;
+  const opened = /<(html|body)[\s>]/i.test(s);
+  const closed = /<\/(html|body)>/i.test(s);
+  return opened && !closed;
+}
+
+module.exports = {
+  HAS_NATIVE_TIMERS, isTvMediaType, sleep, withTimeout, fetchBatch, ttlCache,
+  normalizeStreamUrl, qualityRank, rankStreams, dedupeStreams, isTruncatedBody,
+};
+
+  });
+  __define("provider_helpers.js", function (module, exports) {
+/**
+ * provider_helpers.js — shared helpers for the latinuvio providers added in
+ * 2026-11 (VitaminagG, RetroTve, SeriesGato, HomeCine, Cuevana).
+ *
+ * Self-contained: global fetch + the sibling cdn_resolvers.js module.
+ */
+const cdn = __localModule("cdn_resolvers.js");
+const rt = __localModule("runtime.js");
+
+const TMDB_KEY = '439c478a771f35c05022f9feabcca01c';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const STEALTH = {
+  'User-Agent': UA,
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+  'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8',
+  'Connection': 'keep-alive',
+  'Upgrade-Insecure-Requests': '1',
+};
+
+function timeoutSignal(ms) {
+  try {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  } catch (e) {}
+  try {
+    if (typeof AbortController === 'function' && typeof setTimeout === 'function') return new AbortController().signal;
+  } catch (e) {}
+  return undefined;
+}
+
+async function fetchText(url, headers, timeout) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: Object.assign({}, STEALTH, headers || {}),
+        redirect: 'follow',
+        signal: timeoutSignal(timeout || 15000),
+      });
+      const text = await res.text();
+      // Transient statuses get one short retry before giving the answer back.
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) { await rt.sleep(400); continue; }
+      return { status: res.status, text: text, url: res.url };
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) { await rt.sleep(300); continue; }
+    }
+  }
+  return { status: 0, text: '', error: String((lastErr && lastErr.message) || lastErr) };
+}
+
+async function fetchJson(url, headers, timeout) {
+  const res = await fetchText(url, Object.assign({ 'Accept': 'application/json' }, headers || {}), timeout);
+  try { return JSON.parse(res.text); } catch (e) { return null; }
+}
+
+// TMDB lookups are the same for every provider in a session: cache successes
+// 5 min / failures 30 s and fetch the three language lanes in parallel.
+const TMDB_CACHE = rt.ttlCache({ successTtl: 300000, failureTtl: 30000, maxSize: 200 });
+
+async function tmdbInfo(type, id) {
+  return TMDB_CACHE.getOrLoad(`${type}:${id}`, async () => {
+    const lanes = ['es-MX', 'es-ES', 'en-US'];
+    const datas = await Promise.all(lanes.map((lang) =>
+      fetchJson(`https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_KEY}&language=${lang}`, null, 8000)));
+    const titles = [];
+    let year = '';
+    for (const data of datas) {
+      if (!data) continue;
+      for (const key of ['title', 'name', 'original_title', 'original_name']) {
+        const value = data[key];
+        if (value && titles.indexOf(value) === -1) titles.push(value);
+      }
+      if (!year) year = String(data.release_date || data.first_air_date || '').slice(0, 4);
+    }
+    return titles.length ? { titles: titles, year: year, raw: null } : null;
+  });
+}
+
+function clean(text) {
+  return String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function slugSlug(text) {
+  return String(text || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function hyphenSlug(text) {
+  return slugSlug(text).replace(/\s+/g, '-');
+}
+
+function qualityOf(url) {
+  const u = String(url || '').toLowerCase();
+  if (u.indexOf('2160') >= 0 || u.indexOf('4k') >= 0) return '4K';
+  if (u.indexOf('1080') >= 0) return '1080p';
+  if (u.indexOf('720') >= 0) return '720p';
+  if (u.indexOf('480') >= 0) return '480p';
+  if (u.indexOf('360') >= 0) return '360p';
+  return 'HD';
+}
+
+function unescapeHtml(text) {
+  return String(text || '')
+    .replace(/&#0?38;/g, '&')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/\\u0026/gi, '&')
+    .replace(/\\\//g, '/');
+}
+
+function uniq(list) {
+  const seen = new Set();
+  const out = [];
+  for (const item of list || []) {
+    if (!item || seen.has(item)) continue;
+    seen.add(item);
+    out.push(item);
+  }
+  return out;
+}
+
+/** Try every suitable cdn_resolver for an embed URL; returns a stream or null. */
+async function resolveEmbed(embedUrl) {
+  const url = String(embedUrl || '');
+  if (!/^https?:\/\//i.test(url)) return null;
+  const tries = [];
+  if (/(voe\.sx|voe\.)/i.test(url)) tries.push(cdn.resolveVoe);
+  if (/(streamwish|strwish|hlswish|awish|wishfast|embedwish|hanerix)/i.test(url)) tries.push(cdn.resolveStreamWish);
+  if (/(vidhide|minochinos|dintezuvio|morencius|movearnpre|luluvdo)/i.test(url)) tries.push(cdn.resolveVidHide);
+  if (/(ok\.ru|odnoklassniki)/i.test(url)) tries.push(cdn.resolveOkru);
+  if (/fastream/i.test(url)) tries.push(cdn.resolveFastream);
+  if (/(doodstream|dood\.|ds2play)/i.test(url)) tries.push(cdn.resolveDood);
+  if (/uqload/i.test(url)) tries.push(cdn.resolveUqload);
+  if (/(vimeos|vms\.sh)/i.test(url)) tries.push(cdn.resolveVimeos);
+  if (/goodstream/i.test(url)) tries.push(cdn.resolveGoodstream);
+  if (/bysezoxexe/i.test(url)) tries.push(cdn.resolveBysezoxexe);
+  tries.push(cdn.resolvePrimeload, cdn.resolveGenericPage, cdn.resolveEmbed);
+  for (const fn of tries) {
+    if (typeof fn !== 'function') continue;
+    try {
+      const result = await fn(url);
+      if (result && result.url) return result;
+    } catch (e) {}
+  }
+  return null;
+}
+
+/** Build Nuvio stream objects from a list of embed URLs. */
+async function streamsFromEmbeds(providerName, embeds, language) {
+  const list = uniq(embeds).slice(0, 8);
+  // Resolve the embed list with bounded concurrency (max 4 in flight) instead
+  // of one-by-one; keeps the provider inside its time budget.
+  const resolvedList = await rt.fetchBatch(list, (embed) => resolveEmbed(embed), { concurrency: 4 });
+  const streams = [];
+  for (let i = 0; i < list.length; i++) {
+    const embed = list[i];
+    const resolved = resolvedList[i];
+    if (!resolved || !resolved.url) continue;
+    const server = resolved.server || String(embed).split('/')[2] || 'Online';
+    const quality = resolved.quality || qualityOf(resolved.url);
+    const label = language ? ` · ${language}` : '';
+    streams.push({
+      name: providerName,
+      title: `${quality}${label} · ${server}`,
+      url: resolved.url,
+      quality: quality,
+      headers: resolved.headers || {},
+    });
+  }
+  return rt.rankStreams(rt.dedupeStreams(streams));
+}
+
+module.exports = {
+  TMDB_KEY, UA, STEALTH, timeoutSignal, fetchText, fetchJson, tmdbInfo,
+  clean, slugSlug, hyphenSlug, qualityOf, unescapeHtml, uniq, resolveEmbed, streamsFromEmbeds,
+};
+
+  });
+  return __localModule;
 })();
 /**
  * RetroTve — retrotve.com (Tema Retro).
@@ -727,7 +1210,7 @@ module.exports = {
  *   player   content page -> iframe ?trembed=<n>&trid=<id>&trtype=<t>
  *            that page embeds the real host (ok.ru, filemoon, ...)
  */
-const H = loadLocal0();
+const H = __localModule("provider_helpers.js");
 
 const HOST = 'https://retrotve.com';
 const DEBUG = false;

@@ -1922,10 +1922,10 @@ async function paginaEpisodio(base, pagina, temporada, episodio) {
   return `${base}/episodio/${nombre}-temporada-${temporada}-episodio-${episodio}`;
 }
 
-async function metodoSubmenu(titulos, tipo, temporada, episodio) {
-  let pagina = await buscarEn(BASE, titulos, tipo);
+async function metodoSubmenu(titulos, tipo, temporada, episodio, base = BASE) {
+  let pagina = await buscarEn(base, titulos, tipo);
   if (!pagina) return [];
-  if (tipo === 'tv') pagina = await paginaEpisodio(BASE, pagina, temporada, episodio);
+  if (tipo === 'tv') pagina = await paginaEpisodio(base, pagina, temporada, episodio);
   if (!pagina) return [];
   const html = await texto(pagina);
   const tareas = [];
@@ -1938,10 +1938,10 @@ async function metodoSubmenu(titulos, tipo, temporada, episodio) {
       if (!/class=["'][^"']*\bclili\b/.test(etiqueta)) continue;
       const tr = (etiqueta.match(/data-tr=["']([^"']+)["']/) || [])[1];
       if (!tr) continue;
-      const marco = absoluta(entidades(tr), BASE);
+      const marco = absoluta(entidades(tr), base);
       tareas.push(texto(marco, { headers: { Referer: pagina } }).then((h) => {
         const u = (h.match(/var url = '([^']+)'/) || [])[1];
-        return u && !EVITAR.test(u) ? { url: u, audio, referer: `${BASE}/` } : null;
+        return u && !EVITAR.test(u) ? { url: u, audio, referer: `${base}/` } : null;
       }));
     }
   }
@@ -2025,12 +2025,15 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     const episodio = Number(episode) || 1;
     const titulos = titulosPosibles(datos);
     const titulo = encabezado(datos, tipo, temporada, episodio);
-    return await enCadena([
+    const resultados = await enCadena([
       () => metodoSubmenu(titulos, tipo, temporada, episodio),
       () => metodoApi(datos, tipo, temporada, episodio),
       () => metodoMx(datos, tipo, temporada, episodio),
       () => metodoEspejos(CUEVANA2, datos, tipo, temporada, episodio)
     ], (lista) => armar(lista, titulo, FUENTE));
+    if (resultados.length) return resultados;
+    const respaldo = await metodoSubmenu(titulos, tipo, temporada, episodio, "https://cuevana3n.pro");
+    return respaldo.length ? await armar(respaldo, titulo, FUENTE) : [];
   } catch (e) {
     console.log(`[${FUENTE}] ${e.message}`);
     return [];
