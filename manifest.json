@@ -556,7 +556,7 @@
         "tv"
       ],
       "filename": "providers/hentaijk.js",
-      "enabled": false,
+      "enabled": true,
       "contentLanguage": [
         "es"
       ]
@@ -572,7 +572,7 @@
         "tv"
       ],
       "filename": "providers/hentaila.js",
-      "enabled": false,
+      "enabled": true,
       "contentLanguage": [
         "es"
       ]

@@ -17,7 +17,7 @@ La URL instala la versión publicada en la rama `main`. Si alojas una copia, usa
 ## Qué incluye
 
 - Se incorporaron Xuper, DoramasMP4, DramaChino, OneTouchTV, Pandrama y TioDonghua.
-- HentaiJk y HentaiLA ofrecen contenido para adultos y figuran desactivados por defecto en el manifiesto.
+- HentaiJk y HentaiLA ofrecen contenido para adultos y vienen activados por defecto. Puedes desactivarlos desde Nuvio.
 - DoramasFlix incorpora el respaldo `doramasflix.io`. Cuevana ya incluye el dominio de Cuevana3.
 
 Las dependencias locales están integradas en los scripts que las usan.
@@ -25,6 +25,25 @@ Las dependencias locales están integradas en los scripts que las usan.
 Nuvio ejecuta los scripts del plugin en el dispositivo. Los addons atienden las búsquedas desde un servidor externo.
 
 La revisión local comprobó las rutas del manifiesto, la carga de los scripts y su respuesta ante errores de red simulados. La disponibilidad y la reproducción dependen de cada proveedor.
+
+## Guías para mantener el repack
+
+Para incorporar una fuente o actualizar un proveedor, empieza por la [guía de contribución](CONTRIBUTING.md). Antes de distribuir los cambios, ejecuta `node scripts/validate.cjs` desde la raíz del repositorio.
+
+| Guía | Qué explica |
+|---|---|
+| [Requisitos del producto](PRD.md) | Qué fuentes priorizar y cómo evaluar la cobertura |
+| [Arquitectura](ARCHITECTURE.md) | Cómo se conectan el manifiesto, los scripts y los respaldos |
+| [Estilo de código](CODE_STYLE.md) | Cómo adaptar código externo y conservar su autoría |
+| [Seguridad](SECURITY.md) | Cómo revisar cambios y comunicar incidentes |
+| [Pruebas](TESTING.md) | Qué comprueba el verificador y cómo probar en Nuvio |
+
+## Automatizaciones de GitHub
+
+- **Validar repack** comprueba el manifiesto, la sintaxis de los proveedores y las pruebas del monitor en cada solicitud de cambios y al subir cambios a las ramas de trabajo.
+- **Revisar fuentes originales** compara diariamente los seis proyectos y mantiene una sola incidencia con los cambios pendientes. La primera ejecución registra el punto de partida en silencio. El monitor no modifica los proveedores.
+
+Consulta la [guía de seguimiento](CONTRIBUTING.md#seguimiento-en-github) y las [instrucciones para Codex](AGENTS.md).
 
 ## Acerca del proyecto
 
