@@ -1,4 +1,4 @@
-# Nuvio LATAM Repack
+# Nuvio Repack LATAM
 
 El único propósito de este repack es reunir en un solo plugin la mayor cantidad posible de fuentes para Nuvio y eliminar duplicados. **Todo el crédito por los proveedores corresponde a sus autores y colaboradores originales.** Consulta los [seis proyectos de origen](#créditos-y-agradecimientos) y el [detalle de las integraciones](ATTRIBUTIONS.md).
 
@@ -28,7 +28,9 @@ La revisión local comprobó las rutas del manifiesto, la carga de los scripts y
 
 ## Guías para mantener el repack
 
-Para incorporar una fuente o actualizar un proveedor, empieza por la [guía de contribución](CONTRIBUTING.md). Antes de distribuir los cambios, ejecuta `node scripts/validate.cjs` desde la raíz del repositorio.
+Para incorporar una fuente o actualizar un proveedor, consulta la [guía de contribución](CONTRIBUTING.md). Si usas un asistente de IA, dale acceso al repositorio o adjunta [AGENTS.md](AGENTS.md) y los documentos que enumera. Puedes copiar este mensaje en cualquier chat o editor.
+
+> Lee AGENTS.md y los documentos que indica en el orden señalado. Actualiza el repack por lotes, conserva las adaptaciones locales y ejecuta las pruebas disponibles. Informa qué cambiaste, qué verificaste y qué queda pendiente. Si necesitas interrumpir el trabajo, deja el registro para retomarlo. No publiques cambios ni cierres incidencias.
 
 | Guía | Qué explica |
 |---|---|
@@ -38,12 +40,14 @@ Para incorporar una fuente o actualizar un proveedor, empieza por la [guía de c
 | [Seguridad](SECURITY.md) | Cómo revisar cambios y comunicar incidentes |
 | [Pruebas](TESTING.md) | Qué comprueba el verificador y cómo probar en Nuvio |
 
+Puedes [descargar los originales bajo demanda](CONTRIBUTING.md#descargar-originales-bajo-demanda) sin guardar copias permanentes de los seis proyectos.
+
 ## Automatizaciones de GitHub
 
 - **Validar repack** comprueba el manifiesto, la sintaxis de los proveedores y las pruebas del monitor en cada solicitud de cambios y al subir cambios a las ramas de trabajo.
 - **Revisar fuentes originales** compara diariamente los seis proyectos y mantiene una sola incidencia con los cambios pendientes. La primera ejecución registra el punto de partida en silencio. El monitor no modifica los proveedores.
 
-Consulta la [guía de seguimiento](CONTRIBUTING.md#seguimiento-en-github) y las [instrucciones para Codex](AGENTS.md).
+Consulta la [guía de seguimiento](CONTRIBUTING.md#seguimiento-en-github) y las [instrucciones para asistentes de IA](AGENTS.md).
 
 ## Acerca del proyecto
 

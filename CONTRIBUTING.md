@@ -17,7 +17,26 @@ El [monitor](scripts/monitor.cjs) compara los identificadores, los campos de cad
 
 Reunir la revisión anterior del proyecto original, la nueva y el archivo actual del repack. Comparar primero las dos revisiones originales para identificar novedades y después localizar las adaptaciones del repack que deben conservarse. Registrar el enlace al proyecto y el commit, etiqueta o fecha de descarga disponible.
 
-Las carpetas locales de originales y actualizaciones pueden mantenerse fuera del repositorio. Quien clone únicamente este proyecto puede localizar los seis orígenes en [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+### Descargar originales bajo demanda
+
+Basta con tener el repack, Git, Node.js y acceso a GitHub. Desde la raíz, elige un proyecto de [los seis originales](ATTRIBUTIONS.md). Para consultar la última revisión de su rama predeterminada, ejecuta por ejemplo
+
+```powershell
+node scripts/original.cjs ticolibre/NuvioLatam
+```
+
+Para revisar una actualización, copia el enlace del nombre del proyecto en la incidencia del monitor y pásalo al comando en lugar del nombre.
+
+```powershell
+$enlace = Read-Host 'Pega el enlace de comparación de GitHub'
+node scripts/original.cjs $enlace
+```
+
+El comando descarga en una carpeta temporal la revisión nueva y, con el enlace, también la base. Muestra los commits, los archivos que cambiaron y la ruta. En esa carpeta, los archivos visibles corresponden a la revisión nueva. Usa `git diff anterior HEAD` para ver los cambios y `git show anterior:manifest.json` para leer un archivo de la base. Compara después con el repack. Trata los originales como referencias de solo lectura.
+
+Sin incidencia, si conoces ambos commits, puedes construir el enlace `https://github.com/autor/proyecto/compare/SHA_ANTERIOR...SHA_NUEVO` con los dos identificadores completos. Si desconoces la base o GitHub ya no la ofrece, registra la limitación. La última versión disponible no demuestra qué versión se integró.
+
+Guarda los identificadores en las notas de revisión. Al terminar, elimina solo la carpeta temporal `nuvio-original-…` indicada por el comando. Antes de descartar copias antiguas, conserva los cambios locales y las versiones que no puedas recuperar de GitHub.
 
 ## 2. Clasificar cada cambio
 
@@ -27,6 +46,11 @@ Buscar por identificador, nombre, dominio, destino de redirecciones y API del ca
 - **Alias o espejo.** Integrarlo en el proveedor existente. Por ejemplo, Cuevana3 y Cuevana ya compartían `wv3.cuevana3.eu`.
 - **Mejora del mismo proveedor.** Conservar el identificador, las preferencias predeterminadas y los respaldos útiles. Comparar los resultados antes y después.
 - **Fuente retirada.** Registrar motivo, procedencia y condición de reactivación. Comprobar otras implementaciones antes de eliminar archivos.
+
+### Ejemplos de integración
+
+- **Cuevana.** Si un original añade Cuevana3, busca primero el dominio en `providers/cuevana.js`. Si ya figura como respaldo, compara el método de extracción y conserva una sola entrada. Prueba el caso en que falla el principal y comprueba qué variante devuelve los enlaces.
+- **Xupalace.** Si una actualización mejora la extracción y también vuelve a consultar Embed69, separa ambos cambios. Integra la mejora tras revisarla y conserva la omisión de la consulta duplicada. Verifica que la entrada independiente de Embed69 siga en el manifiesto.
 
 ### Antecedente de PelisSeriesHoy
 
